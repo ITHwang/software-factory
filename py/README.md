@@ -44,4 +44,5 @@ Python conventions and library patterns. Start at the topic group below; each do
 - [`./langfuse.md`](./langfuse.md) — LLM ports with prompt templates.
 - [`./langgraph.md`](./langgraph.md)
 - [`./litellm.md`](./litellm.md)
+- [`./litellm-codex-setup.md`](./litellm-codex-setup.md) — call ChatGPT Plus/Pro/Business subscription quota via LiteLLM's `chatgpt/` provider (OAuth device flow, Responses API, raw-backend gotchas).
 - [`./milvus.md`](./milvus.md) — vector DB client.
