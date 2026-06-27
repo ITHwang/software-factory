@@ -1,6 +1,6 @@
 # README Guidelines
 
-> Last updated: 2026-05-16
+> Last updated: 2026-06-27
 
 ## TL;DR
 
@@ -12,7 +12,7 @@ How to write README files in projects scaffolded from software-factory. Two shap
 
 **Don't use this for:**
 - writing reference docs under `py/`, `rs/`, `ts/` → `../documentation-guidelines.md`
-- PRD or feature specs → `../prd.md`
+- PRD or feature specs → `prd-workflow.md`
 
 ## Table of Contents
 
