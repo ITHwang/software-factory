@@ -157,8 +157,10 @@ Two disciplines:
 ## CL — the changelog
 
 CL is **not a document species — it is a changelog pattern** that every living
-event-axis document instantiates: the BR has one, each FR has one. A row records one
-delta:
+event-axis document instantiates: the BR has one, each FR has one. A **freshly minted BR
+or FR is born with an empty changelog** — no rows yet is the natural initial state, and
+rows accrue only as changes land, so a young or never-amended BR/FR legitimately carries
+none. A row records one delta:
 
 ```text
 | id    | date       | delta (what changed, from → to)        | rationale (why)      |
