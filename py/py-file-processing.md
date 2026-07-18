@@ -1,6 +1,6 @@
 # File Processing
 
-> Last updated: 2026-05-15
+> Last updated: 2026-07-17
 
 ## TL;DR
 
@@ -22,7 +22,7 @@ A comparison-driven catalogue of Python file-extraction libraries for an async F
 | Phase | Section |
 |-------|---------|
 | 1. Concepts | [Decision Axes](#decision-axes) |
-| 2. Compare | [PDFs (Digital)](#pdfs-digital), [PDFs (Scanned) — Cloud API](#pdfs-scanned--cloud-api), [PDFs (Scanned) — Local Execution](#pdfs-scanned--local-execution), [Image OCR](#image-ocr), [Office Documents](#office-documents), [HTML](#html), [Markdown](#markdown), [Structured Data](#structured-data) |
+| 2. Compare | [PDFs (Digital)](#pdfs-digital), [PDFs (Scanned) — Cloud API](#pdfs-scanned--cloud-api), [PDFs (Scanned) — Local Execution](#pdfs-scanned--local-execution), [Image OCR](#image-ocr), [Office Documents](#office-documents), [Korean Documents (HWP · HWPX)](#korean-documents-hwp--hwpx), [HTML](#html), [Markdown](#markdown), [Structured Data](#structured-data) |
 | 3. Wire | [Wire Up](#wire-up) |
 | 4. Operate | [Async Wrapping](#async-wrapping), [Testing](#testing), [Production Checklist](#production-checklist), [Pitfalls](#pitfalls) |
 | 5. Specialize | [Domain Specialization](#domain-specialization) |
@@ -61,11 +61,13 @@ PDFs with an embedded text layer. Byte parsers extract directly — no OCR.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `pymupdf4llm` | Yes (Markdown) | No | 100+ | Local | Free | 40 MB | 120–150 ms | **AGPL-3.0** | Active | No | RAG pipelines needing Markdown + structure; commercial use requires license review |
 | `pypdfium2` | No | Pixel | 100+ | Local | Free | 15 MB | 30–50 ms | Apache 2.0 | Active | No | Bulk text extraction at speed; Lambda / serverless |
-| `pdfplumber` | Tables + chars | Pixel (char-level) | English-primary | Local | Free | 30 MB | 100–150 ms | MIT | Active | No | Financial / tabular PDFs; character-level coords |
+| `pdfplumber` | Tables + chars | Pixel (char-level) | Multilingual (CJK verified) | Local | Free | 30 MB | 100–300 ms | MIT | Active | No | Financial / tabular PDFs; character-level coords |
 | `PyMuPDF` (raw) | Basic | Pixel | 100+ | Local | Free | 20 MB | 50–100 ms | **AGPL-3.0** | Active | No | Direct PyMuPDF API access (no Markdown layer); commercial use requires license review |
 | `pikepdf` | No | Text blocks | N/A | Local | Free | 15 MB | 80–120 ms | MPL-2.0 | Mature | No | Encryption-aware reads; PDF manipulation |
 | `pdfminer.six` | Char-level | Pixel | Multiple | Local | Free | 25 MB | 200–300 ms | MIT | Stable (lower activity) | No | Fine-grained layout analysis; legacy systems |
 | `pypdf` | None | None | English-primary | Local | Free | 5 MB | 200–500 ms | BSD-3-Clause | Active | No | Zero-C-deps constraint; simple documents |
+
+**Field notes (Korean public-sector corpus, 2026-07).** Measured on a stratified sample of Korean government-issued PDFs: `pypdfium2` and `pdfplumber` extracted **digit-identical text** per file — Korean CJK is not a differentiator between them; pick by structure needs, not language. Korean public-sector documents almost always use fully ruled tables (every cell bordered), so `pdfplumber`'s default line-based `extract_tables()` recovers the cell grid without strategy tuning. `pdfplumber` already ships `pypdfium2` as its own rendering backend (`pypdfium2>=5.9`), so "pdfplumber only" still leaves the fast engine in the environment transitively. Watch for scanned pages hiding in "digital" corpora: near-zero `page.chars` combined with high `page.images` area coverage (≈half the page or more) is a reliable scanned-page signal — treat such files as OCR work, don't trust the empty text.
 
 See also: [pymupdf4llm docs](https://pymupdf.readthedocs.io/en/latest/pymupdf4llm/), [pypdfium2 docs](https://pypdfium2.readthedocs.io/), [pdfplumber repo](https://github.com/jsvine/pdfplumber).
 
@@ -150,6 +152,59 @@ DOCX / PPTX / XLSX from Microsoft Office; OpenDocument equivalents handled via s
 Native libraries (`python-docx`, `python-pptx`, `openpyxl`) are faster and simpler than `unstructured` for single-format pipelines. Reach for `unstructured` when typed `Element` output across mixed document types is the goal.
 
 See also: [python-docx](https://python-docx.readthedocs.io/), [python-pptx](https://python-pptx.readthedocs.io/), [openpyxl](https://openpyxl.readthedocs.io/), [python-calamine](https://pypi.org/project/python-calamine/).
+
+## Korean Documents (HWP · HWPX)
+
+HWP (한글/Hancom word processor, binary OLE container, format 5.x) and HWPX (its
+zip+XML successor) dominate Korean government and public-sector distributions —
+any pipeline ingesting Korean public-sector attachments meets them at volume. Two
+format facts to know before touching a corpus: the spec defines a
+**distribution variant** (배포용 문서 — a view-only HWP whose body stream is
+obfuscated so recipients can open but not easily edit; flagged in the file
+header), and in the wild **HWPX files frequently circulate under the `.hwp`
+extension** (different container, same name). Comparisons below were verified
+2026-07 on a 6,000+-file Korean public-sector document corpus (stratified
+sample deliberately including both cases).
+
+### HWP (binary, OLE)
+
+| Library | Runtime | Tables | Speed | License | 2026 | Use when |
+|---|---|---|---|---|---|---|
+| `rhwp-python` (rhwp core) | Rust wheel, pip | **Cell-structure recovery** (verified vs independent impl., cell-set Jaccard 0.955) | ~9 ms/file | MIT | New (2026-03) — pin the version | Default pick: fastest, permissive, pip-only; in measurement it also handled distribution-variant (배포용) files and zip-container files mislabeled `.hwp` |
+| `hwplib` (thin CLI wrapper) | **JVM** (Maven) | Cell-structure recovery | ~100 ms + JVM | Apache-2.0 | Mature | Independent second opinion / JVM shops; refuses format-mislabeled files |
+| `kordoc` | Node CLI | Markdown output — **merges/loses table structure** | ~100 ms | MIT | Active | Text-tier extraction only; candidate for `.hml` |
+| `pyhwp` | Python | — | — | **AGPL-3.0** | Dormant | Avoid in permissive products (license gate) |
+| H2Orestart (LibreOffice ext.) | LibreOffice | Render/convert only (HWP→PDF/ODT) | ~1.8 s (container) | **GPL-3.0** | Active | Visual reference render, not extraction; containerize (macOS headless soffice is unreliable) and stage files under ASCII names — it fails on Korean/special-char filenames |
+
+### HWPX (zip + XML)
+
+| Library | Tables | Speed | License | 2026 | Use when |
+|---|---|---|---|---|---|
+| stdlib `zipfile` + `defusedxml` | Table counts match `python-hwpx` exactly | ~18 ms/file | Built-in / Python license | N/A | Default pick — no dependency at all; parse `section*.xml` |
+| `python-hwpx` | Same tables; merged cells are duplicated per grid slot (repetition, not extra content) | ~870 ms/file | MIT | Active | Fallback / higher-level API when stdlib parsing raises |
+
+### Tool tips (measured)
+
+- **Extensions lie — sniff the container first.** HWP is an OLE container and
+  HWPX is a zip container, but files circulate under either extension (HWPX
+  saved/renamed as `.hwp` is common in the wild). Route by magic bytes — OLE
+  signature → HWP parser, zip signature → HWPX parser — and ignore the
+  extension. `rhwp-python`/`kordoc` auto-detect the container; `hwplib` rejects
+  mismatches.
+- **`olefile` reads HWP metadata without parsing.** The HWP 5.x spec puts a
+  256-byte `FileHeader` stream in the OLE container carrying the format version
+  and property flags — compressed, password-encrypted, and distribution
+  (배포용, the view-only variant above). `olefile` reads just that stream, so
+  you can triage any HWP corpus (versions, encrypted share, distribution share)
+  without running a parser. Distribution-variant files parsed fine in
+  measurement; **password-encrypted ones should route to a review path, never
+  be guessed at**.
+- **`rhwp` `extract_text()` excludes table-cell text** — when measuring text
+  recall or emitting full text, include the table-cell IR too or the numbers
+  mislead.
+- **Screen licenses before quality**: the HWP candidate pool is an AGPL/GPL/JVM
+  minefield (`pyhwp` AGPL-dormant, H2Orestart GPL, `hwplib` JVM) — apply the
+  license/runtime gate first, then compare quality among survivors.
 
 ## HTML
 
@@ -472,3 +527,4 @@ class ImageTextExtractor(Protocol):
 Adapters follow the same specialization: `PyMuPDFDocumentExtractor`, `TextractImageTextExtractor`, etc. The port + adapter shape from [Wire Up](#wire-up) doesn't change; only the names and capabilities do.
 
 Do not create empty subclasses just to rename `FileExtractor`. Either define the domain protocol directly, as above, or keep the primitive name when the domain doesn't add meaningful constraints. Naming is a cost; pay it only when the domain noun carries real information.
+
