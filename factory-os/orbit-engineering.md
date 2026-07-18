@@ -10,6 +10,11 @@ once, then re-verify it unchanged in progressively more realistic environments**
 addition is the **soundness condition** — a gate means anything only if the suite is a
 *total projection* of the requirements — plus the enforcement rules that keep it total.
 
+> **Recommended, not mandatory — the product side.** Orbit engineering and its scenario
+> suite are the acceptance/regression machinery for a repo that ships and operates a
+> **product**; a project without that need may run without them. (See
+> [`documentation.md`](documentation.md) § Feature docs.)
+
 **Use this when:**
 - defining the done-gate of a WO, PR, or BR commit
 - authoring or reviewing scenario specs (what may they assume? what must they expose?)

@@ -190,7 +190,9 @@ Changelog law:
 
 ## S — scenario tests
 
-Executable acceptance scenarios. The **living suite is a state-axis projection** —
+Executable acceptance scenarios — the **product-side** acceptance/regression layer
+(recommended, not mandatory; see § Feature docs). The **living suite is a state-axis
+projection** —
 **one file per scenario** (`scenario-tests/Snnn-<slug>.md`), 1:1-mirrored by a runtime
 spec (`Snnn-<slug>.spec.ts`) — while FRs only **propose S-deltas** ("add S060, modify
 S012, tombstone S017") that land in the projection as part of the fold.
@@ -262,15 +264,23 @@ The state axis. Formally: **read models of the event stream**, maintained by
   reads permanent docs first and knows the present; only disagreements or curiosity
   require following citations into the event axis.
 
-### Feature docs vs architecture docs vs FR/CL — one fact, one layer
+### Feature docs vs mechanism docs vs FR/CL — one fact, one layer
 
 A product capability is projected onto three layers, each answering a different
 question. **A fact lives at exactly one altitude; the others cite it, never restate it.**
 
+> **Recommended, not mandatory — the product side.** The product-side recommendation is
+> just three things: the **`features/`** layer (the promises), the **`scenario-tests/`**
+> that cover them, and **orbit engineering** — the pipeline *promises → scenarios → runtime
+> → orbit gate* that guards a shipped product's reliability. Recommended, not required;
+> folder names and `permanent/`'s subfolder taxonomy stay project-chosen (the table labels
+> below are only examples). The **HOW/mechanism layer is not part of this recommendation** —
+> documenting how the system is built is universal, whatever a project names it.
+
 | Layer | Path | Axis | Answers | Coverage |
 |---|---|---|---|---|
-| **Feature** | `permanent/features/<feature>/*.md` | state | **WHAT the product must do** — the user-observable promise | **Total** — the SoT for coverage; **one testable promise per doc** (split when two promises could rot independently); every leaf linked by ≥1 scenario |
-| **Architecture** | `permanent/architecture/*.md` | state | **HOW it's built** — token/session model, tables, transport, delivery/tier ACL, storage | Total over its mechanism slice; referenced *by* feature docs, never duplicated into them |
+| **Feature (WHAT)** | e.g. `permanent/features/<feature>/*.md` | state | **WHAT the product must do** — the user-observable promise | **Total** — the SoT for coverage; **one testable promise per doc** (split when two promises could rot independently); every leaf linked by ≥1 scenario |
+| **Mechanism (HOW)** | e.g. `permanent/architecture/*.md` | state | **HOW it's built** — token/session model, tables, transport, delivery/tier ACL, storage | Total over its mechanism slice; referenced *by* the WHAT docs, never duplicated into them |
 | **FR / CL** | `docs/<nnn>-<slug>/feature-requirements/*` + changelogs | event | **What CHANGED, when, whose authority** — the delta + provenance | Delta-only; both state layers cite it inline |
 
 - **Feature docs are small and per-promise.** The folder is the grouping — **group-ID
@@ -386,7 +396,7 @@ Two honest limits:
 4. Projection is continuous: permanent tracks the active BR in real time; commit
    verifies the fold, it doesn't perform it. Citations of active BRs = flux markers.
 5. BR commit gate: all FRs settled **+** permanent reflected & cited **+** scenario
-   suite green **+** the charter's success criteria checked.
+   suite green *(where the project keeps one)* **+** the charter's success criteria checked.
 6. Amend: HEAD BR only · gap only (no active BR) · may not change the meaning of an
    already-cited row (that takes a new superseding row).
 7. Spec-conformant bugfixes carry no CL row (documented truth unchanged) but still
