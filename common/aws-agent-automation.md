@@ -1,6 +1,6 @@
 # AWS Agent-Automation
 
-> Last updated: 2026-06-27
+> Last updated: 2026-07-19
 
 ## TL;DR
 
@@ -23,6 +23,17 @@ guardrails (cost, audit, kill switch) that bound its blast radius.
 > [Appendix A: Architecture Decision Records](#appendix-a-architecture-decision-records)
 > (ADR-001…013); the general-guide body and the [Worked Example](#worked-example)
 > bootstrap are written.
+
+> **Production-posture scope:** the worked example and ADR ledger below instantiate
+> the **mature/high-stakes** orbit-3 posture: production is human-only and MFA-gated.
+> That is a safe reference implementation, not a universal maturity law. Under the
+> Factory OS
+> [`orbit-3 maturity × change-risk gradient`](../factory-os/orbit-engineering.md#autonomy--the-orbit-gradient),
+> a project may explicitly authorize keyless CI/agent production deployment while it
+> is a pre-user, low-blast-radius MVP. Such a project must re-cut the production identity
+> mapping coherently—normally to a repository/ref-scoped production OIDC role—rather than
+> selectively copying the human-only policies below. Human bootstrap, least privilege,
+> audit, rollback/backup, budget controls, and a human kill switch remain mandatory.
 
 ## Table of Contents
 
@@ -472,10 +483,11 @@ inside the relevant ADR, not as their own record.
     concrete upgrade trigger.**
   - Two AWS-reaching automation identities to manage: the agent's `local` IAM
     user and the `dev-deployer` OIDC role. The prod identity is human.
-- **General-doc rule derived:** *Long-lived agent keys touch only throwaway/local
-  environments. Shared/dev environments deploy via CI short-lived (OIDC) roles.
-  prod is human-only; account-level isolation is the recommended escalation but
-  may be deferred while single-account policy separation is accepted (see ADR-004).*
+- **Reference-posture rule derived:** *Long-lived agent keys touch only
+  throwaway/local environments. Shared/dev environments deploy via CI short-lived
+  (OIDC) roles. In this mature posture, prod is human-only; account-level isolation
+  is the recommended escalation but may be deferred while single-account policy
+  separation is accepted (see ADR-004).*
 
 ### ADR-004: Production Human Identity & Single-Account Decision
 
@@ -511,10 +523,10 @@ inside the relevant ADR, not as their own record.
   - The base identity that assumes the role is, pragmatically, the existing admin
     user with the discipline "prod work goes *only* through `prod-deployer`"; a
     purist setup would assume from a lower-privilege personal user.
-- **General-doc rule derived:** *prod is human-only and reached via an MFA-gated,
-  prod-scoped assume-role ("sudo for prod") — never via the admin identity or
-  standing prod keys. Separate-account isolation is the recommended escalation
-  when single-account policy separation becomes insufficient.*
+- **Reference-posture rule derived:** *In this mature posture, prod is human-only
+  and reached via an MFA-gated, prod-scoped assume-role ("sudo for prod") — never
+  via the admin identity or standing prod keys. Separate-account isolation is the
+  recommended escalation when single-account policy separation becomes insufficient.*
 
 ### ADR-005: The Agent's `local` Authorization Fence
 
@@ -709,9 +721,9 @@ inside the relevant ADR, not as their own record.
   - Irreversibility risk on `local` destroy is accepted (throwaway env).
   - Observability/recovery for autonomous `local` actions is covered by D10 (audit
     + kill switch).
-- **General-doc rule derived:** *Gate by environment, not by action: full autonomy
-  in the throwaway/local env where the fence is the guard; human gates only on
-  shared (merge-gated CI) and production (human-only) environments.*
+- **Reference-posture rule derived:** *For this mature posture, gate by environment:
+  full autonomy in the throwaway/local env where the fence is the guard; human gates
+  on shared (merge-gated CI) and production (human-only) environments.*
 
 ### ADR-010: Cost Guardrail
 

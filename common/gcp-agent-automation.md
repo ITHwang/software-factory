@@ -1,6 +1,6 @@
 # GCP Agent-Automation
 
-> Last updated: 2026-07-18
+> Last updated: 2026-07-19
 
 ## TL;DR
 
@@ -44,7 +44,7 @@ CDN** (~$18/mo forwarding-rule floor — unjustified at low traffic) and **Cloud
 |---|---|---|
 | GADR-001 | **Single GCP project per environment set**; per-project agent service account | mirrors ADR-001; Organizations deferred |
 | GADR-002 | **Human bootstrap (owner-only):** create project + billing link, agent SA, role grants, WIF pool for the repo, any external managed-service accounts, budget alert | mirrors ADR-002; agents never self-provision identity |
-| GADR-003 | **CI deploy via Workload Identity Federation** (keyless GitHub Actions → deploy SA); `prod` human-only | mirrors ADR-003's OIDC role |
+| GADR-003 | **CI deploy via Workload Identity Federation** (keyless GitHub Actions → environment-scoped deploy SA); production authority follows the orbit-3 maturity × change-risk posture | extends ADR-003's OIDC intent with the Factory OS orbit-3 gradient |
 | GADR-005/006 | **Fence:** GCP has no permissions-boundary primitive — approximate with least-privilege role grants on the agent SA + project-scoped custom roles; review the grants at each infra initiative's kickoff | weaker analogue, stated honestly |
 | GADR-008 | **Terraform:** google provider; remote state in a **GCS backend** per env (native state locking); never in git | mirrors ADR-008 |
 | GADR-010 | **Budget alert** at a hard monthly ceiling — alerts **do not auto-stop resources**; pair with the kill-switch runbook | mirrors ADR-010 |
@@ -89,6 +89,28 @@ pointers** — never the bytes, never the archive.
   on deploy; LLM/API keys as secrets with spend caps set *before* the URL is shared.
 - **Batch:** **Cloud Scheduler → Cloud Run Job** for periodic pipelines, inside the
   same WIF/SA fence as the API.
+
+## Production deployment authority
+
+Production is always deployed by a short-lived, environment-scoped CI identity; neither
+the coding agent nor a human operator receives a standing production key. What changes
+with product maturity is **who may authorize the CI run**, not whether repeatable work is
+automated. Apply the
+[`orbit-3 maturity × change-risk gradient`](../factory-os/orbit-engineering.md#autonomy--the-orbit-gradient):
+
+- **Pre-user, low-blast-radius MVP:** an explicit project ruling may let the agent trigger
+  the production workflow and perform verification, diagnosis, and rollback autonomously.
+- **As consequences grow:** require human notification, then promotion approval, then
+  human ownership of release timing, migrations, and irreversible recovery. Change risk
+  may move a single deployment outward even when the product baseline remains low.
+- **At every posture:** human-owned bootstrap and IAM grants, repository/ref-scoped WIF,
+  separate deploy/runtime service accounts, auditable deploys, rollback and backup,
+  budget alerts, and a human-operated kill switch remain mandatory.
+
+The MVP exception expires when production gains meaningful active users, irreplaceable
+data, revenue or service obligations, material traffic/cost, or concurrent deployers.
+Elapsed time alone is not a maturity signal. Adding dev/QA/staging later changes the
+promotion path, not the production identity model.
 
 ## Cross-origin auth wiring
 
