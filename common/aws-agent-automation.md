@@ -24,16 +24,20 @@ guardrails (cost, audit, kill switch) that bound its blast radius.
 > (ADR-001…013); the general-guide body and the [Worked Example](#worked-example)
 > bootstrap are written.
 
-> **Production-posture scope:** the worked example and ADR ledger below instantiate
-> the **mature/high-stakes** orbit-3 posture: production is human-only and MFA-gated.
-> That is a safe reference implementation, not a universal maturity law. Under the
-> Factory OS
-> [`orbit-3 maturity × change-risk gradient`](../factory-os/orbit-engineering.md#autonomy--the-orbit-gradient),
-> a project may explicitly authorize keyless CI/agent production deployment while it
-> is a pre-user, low-blast-radius MVP. Such a project must re-cut the production identity
-> mapping coherently—normally to a repository/ref-scoped production OIDC role—rather than
-> selectively copying the human-only policies below. Human bootstrap, least privilege,
-> audit, rollback/backup, budget controls, and a human kill switch remain mandatory.
+> **Production-posture scope:** the worked example and ADR ledger below instantiate a
+> **maximally conservative** production posture: human-only, MFA-gated production
+> access. That is a safe reference implementation, not a universal maturity law — and
+> it is deliberately **stricter than** the Factory OS
+> [`orbit-3 maturity × change-risk gradient`](../factory-os/orbit-engineering.md#autonomy--the-orbit-gradient)
+> asks even at its mature/high-stakes rung, where a short-lived CI identity keeps
+> executing repeatable deploys and what moves to the human is *authority* (the GCP
+> guide instantiates that shape). Under the same gradient, a project may explicitly
+> authorize keyless CI/agent production deployment while it is a pre-user,
+> low-blast-radius MVP. Any project re-cutting the production identity mapping must do
+> so coherently — normally to a repository/ref-scoped production OIDC role — rather
+> than selectively copying the human-only policies below. Human bootstrap, least
+> privilege, audit, rollback/backup, budget controls, and a human kill switch remain
+> mandatory at every posture.
 
 ## Table of Contents
 
@@ -485,7 +489,7 @@ inside the relevant ADR, not as their own record.
     user and the `dev-deployer` OIDC role. The prod identity is human.
 - **Reference-posture rule derived:** *Long-lived agent keys touch only
   throwaway/local environments. Shared/dev environments deploy via CI short-lived
-  (OIDC) roles. In this mature posture, prod is human-only; account-level isolation
+  (OIDC) roles. In this conservative posture, prod is human-only; account-level isolation
   is the recommended escalation but may be deferred while single-account policy
   separation is accepted (see ADR-004).*
 
@@ -523,7 +527,7 @@ inside the relevant ADR, not as their own record.
   - The base identity that assumes the role is, pragmatically, the existing admin
     user with the discipline "prod work goes *only* through `prod-deployer`"; a
     purist setup would assume from a lower-privilege personal user.
-- **Reference-posture rule derived:** *In this mature posture, prod is human-only
+- **Reference-posture rule derived:** *In this conservative posture, prod is human-only
   and reached via an MFA-gated, prod-scoped assume-role ("sudo for prod") — never
   via the admin identity or standing prod keys. Separate-account isolation is the
   recommended escalation when single-account policy separation becomes insufficient.*
@@ -721,7 +725,7 @@ inside the relevant ADR, not as their own record.
   - Irreversibility risk on `local` destroy is accepted (throwaway env).
   - Observability/recovery for autonomous `local` actions is covered by D10 (audit
     + kill switch).
-- **Reference-posture rule derived:** *For this mature posture, gate by environment:
+- **Reference-posture rule derived:** *For this conservative posture, gate by environment:
   full autonomy in the throwaway/local env where the fence is the guard; human gates
   on shared (merge-gated CI) and production (human-only) environments.*
 

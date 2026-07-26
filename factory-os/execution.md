@@ -85,7 +85,7 @@ The BR's working state. Repeat per work item:
 
   WO plan change ─▶ BRnnn-WOnnn-CLnnn
   execution evidence ─▶ WO execution log
-  review findings ─▶ reviews/<YYMMDD-HHMM>-review-<slug>.md (append-only rounds)
+  review findings ─▶ reviews/<YYMMDD-HHMM>-review-<change-slug>.md (append-only rounds)
 ```
 
 A WO runs as **one process from mint to merge**, holding **two inner loops**: the
@@ -118,11 +118,13 @@ is tasked with finding them.
 
 **What the reviewer sees** — and nothing else:
 
-1. **The diff**, with every work-order path mechanically excluded and untracked files
-   included: `git diff <base> -- . ':(exclude)docs/**/work-orders/**'`. The pathspec
-   is the guarantee — blindness by construction, not by discipline. In a multi-repo
-   WO, generate this diff **in each repo** — a superproject diff shows a submodule
-   change only as a pointer bump.
+1. **The diff**, with every work-order path mechanically excluded:
+   `git diff <base> -- . ':(exclude)docs/**/work-orders/**'`. The pathspec is the
+   guarantee — blindness by construction, not by discipline. `git diff` never shows
+   **untracked** files: list them with `git status --porcelain` and read each
+   directly, skipping work-order paths. In a multi-repo WO, generate the diff and
+   the listing **in each repo** — a superproject diff shows a submodule change only
+   as a pointer bump.
 2. **Related source** — whatever repository code the diff touches or depends on.
 3. **The requirements layer** — the BR charter, its FRs, and the permanent projections.
 4. **Review history** — the bundle's `reviews/` folder and committed bundles'
@@ -158,9 +160,9 @@ Conduct:
   passes** — the lander re-runs the sweep at landing.
 
 **The report** lives in the owning bundle at
-`reviews/<YYMMDD-HHMM>-review-<change-slug>.md` — date-prefixed in the fleeting-note
-convention, the one deliberate exception to `nnn-` numbering, because chronology is
-how review history is read. One file per review loop; one row per finding —
+`reviews/<YYMMDD-HHMM>-review-<change-slug>.md` — date-prefixed (`YYMMDD-HHMM`),
+the one deliberate exception to `nnn-` numbering, because chronology is how review
+history is read. One file per review loop; one row per finding —
 severity · `file:line` · the requirement implicated · the concrete failure
 scenario — closed by a round verdict, **approve** or **request-changes**. The file
 is **append-only** (each round appends a section; earlier rounds are never edited —
@@ -220,10 +222,13 @@ All four must hold (invariant 5) — this is the BR's Definition of Done:
       path over `docs/permanent/` matches every claim the BR changed, and no planned
       change is missing. (Totality is procedural — this checkbox is where the
       procedure bites; see [coverage contracts](documentation.md#coverage-contracts--why-totality-is-load-bearing).)
-- [ ] **Scenario suite green** at the BR's target orbit — i.e. every scenario whose
-      **fidelity floor ≤ the target orbit** passes; scenarios floored above it are
-      **visible debt** (the debt check), not a blocked gate
-      ([`orbit-engineering.md`](orbit-engineering.md#autonomy--the-orbit-gradient)).
+- [ ] **Scenario suite green** at the BR's target orbit, where the project keeps a
+      suite — i.e. every scenario whose **fidelity floor ≤ the target orbit** passes;
+      scenarios floored above it are **visible debt** (the debt check), not a blocked
+      gate ([`orbit-engineering.md`](orbit-engineering.md#autonomy--the-orbit-gradient)).
+      A project without a suite satisfies this box vacuously (see
+      [`documentation.md`](documentation.md) § Feature docs on the optional
+      product-side layer).
 - [ ] **Success criteria** from the charter checked, honestly, item by item.
 
 Then: mark the BR `committed`, seal its BR/FR changelogs, move the bundle to
@@ -381,12 +386,13 @@ worktree per independent DAG node. Four rules keep it sane:
 
 ## The harness dial
 
-The transition harness: while the process is young, **every phase boundary is
-owner-gated** — approval before each phase starts, and again on the reviewer's
-approval before it sticks. The gates sit **between phases, never inside a loop**:
-the orbit loop (implementation) and the review loop run without human interrupts.
-Landing and cleanup are ungated implementer phases — "merged" is the owner's own
-act. At each gate the owner can retune the next phase's focus and strictness; that
+The transition harness: while the process is young, **every boundary drawn with a
+Ⓗ below is owner-gated** — approval before the next phase starts, and again on the
+reviewer's approval before it sticks. The gates sit **between phases, never inside
+a loop**: the orbit loop (implementation) and the review loop run without human
+interrupts. Landing and cleanup themselves stay ungated implementer phases — they
+begin the moment their preceding gate opens, and "merged" is the owner's own act.
+At each gate the owner can retune the next phase's focus and strictness; that
 tuning is the point of the gates.
 
 ```text
@@ -425,10 +431,11 @@ file, CL rows — live in the superproject; submodules carry no `docs/` of their
      cleanup            superproject: ff ─▶ prune ─▶ drop worktree + branch ─▶ verify
 ```
 
-The dial is per project and per phase. While a gate is on it **supersedes** the
-landing protocol's "automated, does not route through the owner" clause for that
-phase; as the process proves itself, gates come off and automation is the default
-again.
+The dial is per project and per gate. While the gates bracketing landing are on
+(accept approval before it, merged after it), they **supersede** the landing
+protocol's "automated, does not route through the owner" clause — landing still
+runs ungated inside, but it no longer starts or sticks without the owner. As the
+process proves itself, gates come off and automation is the default again.
 
 ## Agent handoff
 
@@ -498,8 +505,10 @@ Perform an adversarial blind review (ABR) of the implementation. Assume defects
 exist.
 
 You may read ONLY:
-1. this diff (work-order paths excluded, untracked files included):
+1. this diff (work-order paths excluded):
    git diff <base> -- . ':(exclude)docs/**/work-orders/**'
+   plus untracked files — git diff never shows them: list them with
+   git status --porcelain and read each directly (skip work-orders/ paths)
 2. related source code in the repository
 3. the requirements layer: the BR charter, its FRs, docs/permanent/
 4. review history: the bundle's reviews/ and docs/committed/*/reviews/

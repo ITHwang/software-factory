@@ -414,7 +414,7 @@ HEAD-gap amendment:
 
 | Collection | Holds | Note |
 |---|---|---|
-| `docs/<nnn>-<slug>/` *(≤1 at a time)* | THE active BR bundle: `business-requirement.md` (charter + work tree + CL) · `feature-requirements/<nnn>-<title>.md` · `work-orders/<nnn>-<title>.md` (open at root, finished in `done/`) · `reviews/<YYMMDD-HHMM>-review-<slug>.md` (the reviewer's append-only judgment history; unlinked to `work-orders/` by design — [`execution.md`](execution.md#adversarial-blind-review)) | No `active/` wrapper. Gap state = no numbered folder at docs root = amend window open |
+| `docs/<nnn>-<slug>/` *(≤1 at a time)* | THE active BR bundle: `business-requirement.md` (charter + work tree + CL) · `feature-requirements/<nnn>-<title>.md` · `work-orders/<nnn>-<title>.md` (open at root, finished in `done/`) · `reviews/<YYMMDD-HHMM>-review-<change-slug>.md` (the reviewer's append-only judgment history; unlinked to `work-orders/` by design — [`execution.md`](execution.md#adversarial-blind-review)) | No `active/` wrapper. Gap state = no numbered folder at docs root = amend window open |
 | `docs/committed/` | The BR lineage: one sealed bundle per committed BR (`git mv` target at commit) | Committed HEAD may receive a gap amendment or maintenance WO in place; its state stays `committed` |
 | `docs/README.md` | The thin map: operational pointer, folder tour, ID/minting rules, BR lineage + BR-level tombstones | The operational Work tree is the active charter's, or committed HEAD's during gap maintenance |
 | `docs/permanent/` | State axis: all projections | Each doc's header declares its coverage contract (abstracting / total / reference) and slice |

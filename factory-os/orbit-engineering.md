@@ -57,20 +57,20 @@ separated**; nothing exists between them (quantization). Movement is always a
 **quantum jump**.
 
 ```text
-   ┌──────────────────── Orbit 3 · Production ─────────────────────────┐
-   │   run against the real production service                        │
-   │                                                                  │
-   │   ┌────────── Orbit 2 · Remote non-production ────────────────┐   │
-   │   │  0..N stages: 2.1 dev · 2.2 QA · 2.3 staging             │   │
+   ┌─────────────────────── Orbit 3 · Production ───────────────────────┐
+   │   run against the real production service                          │
+   │                                                                    │
+   │   ┌───────────── Orbit 2 · Remote non-production ──────────────┐   │
+   │   │  0..N stages: 2.1 dev · 2.2 QA · 2.3 staging               │   │
    │   │                                                            │   │
-   │   │  ┌──────────── Orbit 1 · Integration ────────────────┐    │   │
-   │   │  │   spin up the full stack locally → re-run it      │    │   │
-   │   │  │                                                    │    │   │
-   │   │  │   ┌──────── Orbit 0 · Mock ─────────┐              │    │   │
-   │   │  │   │ BE logic + FE scenario via MSW │              │    │   │
-   │   │  │   │            · code ·             │              │    │   │
-   │   │  │   └─────────────────────────────────┘              │    │   │
-   │   │  └────────────────────────────────────────────────────┘    │   │
+   │   │   ┌────────────── Orbit 1 · Integration ──────────────┐    │   │
+   │   │   │  spin up the full stack locally → re-run it       │    │   │
+   │   │   │                                                   │    │   │
+   │   │   │   ┌──────── Orbit 0 · Mock ─────────┐             │    │   │
+   │   │   │   │ BE logic + FE scenario via MSW  │             │    │   │
+   │   │   │   │            · code ·             │             │    │   │
+   │   │   │   └─────────────────────────────────┘             │    │   │
+   │   │   └───────────────────────────────────────────────────┘    │   │
    │   └────────────────────────────────────────────────────────────┘   │
    └────────────────────────────────────────────────────────────────────┘
 
@@ -159,7 +159,8 @@ required human involvement = product-maturity baseline + change risk
 ```
 
 The relationship is monotonic: as production consequences grow, human ownership cannot
-decrease without a new explicit risk ruling. A useful example—not a universal lifecycle—is:
+decrease without a new explicit risk ruling. A useful example — not a universal
+lifecycle — is:
 
 | Product maturity | Example orbit-3 posture |
 |---|---|
@@ -171,8 +172,9 @@ decrease without a new explicit risk ruling. A useful example—not a universal 
 More human ownership does **not** mean more manual command entry. Short-lived CI identity
 should keep performing repeatable deployment work; what moves toward the human is authority
 over timing, intent, and consequential or irreversible decisions. Maturity is measured by
-consequences—active users, irreplaceable data, revenue or service obligations, material
-traffic/cost, and concurrency of deployers—not elapsed calendar time alone.
+consequences — active users, irreplaceable data, revenue or service obligations,
+material traffic/cost, and concurrency of deployers — not elapsed calendar time
+alone.
 
 ## Orbit definitions
 
@@ -331,8 +333,9 @@ human review (e.g. a project's scenario-sync check script).
 **CI and the orbits.** A mature pipeline commonly maps PR → orbit 0, local pre-merge
 verification → orbit 1, CI non-production promotion(s) → orbit 2, and approved release
 plus post-deploy verification → orbit 3. A low-blast-radius MVP may intentionally omit
-orbit 2, making its CI orbit set **{0, 3}**. Floor-1 and floor-2 debt clears when the
-orbit-3 suite runs; never relabel a lower-fidelity run to hide an omitted rung.
+orbit 2, making its CI orbit set **{0, 3}** — there, floor-1 and floor-2 debt clears
+when the orbit-3 suite runs (in general, a floor's debt clears when the pipeline
+gains **that** orbit); never relabel a lower-fidelity run to hide an omitted rung.
 
 **The false-green rule (why (1) and (3) both exist).** A gate's green means "nothing we
 promised is broken" *only* if the suite is a total projection (rule 1) **and** every
@@ -401,8 +404,8 @@ Orbit engineering is the third vertex of the Factory OS loop
   loop; that totality is precisely what the gate's soundness spends.
 - **Gates** the Execution loop — a WO spins its inner orbit continuously and must charge to
   its **target orbit** to land, and the **BR commit condition includes "suite green"** at
-  the BR's target orbit; a quantum jump is thus the verification half of every promotion
-  the project makes.
+  the BR's target orbit (where the project keeps a suite — see the banner up top); a
+  quantum jump is thus the verification half of every promotion the project makes.
 - **Returns findings** — any spec that can't survive an orbit unchanged, any
   environment failure, any coverage hole becomes a dated amendment to this document
   (a reviewed commit — git history is this law's changelog) and, when it changes a
