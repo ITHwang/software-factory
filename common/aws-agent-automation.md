@@ -1,6 +1,6 @@
 # AWS Agent-Automation
 
-> Last updated: 2026-07-19
+> Last updated: 2026-07-26
 
 ## TL;DR
 
@@ -16,8 +16,8 @@ guardrails (cost, audit, kill switch) that bound its blast radius.
 
 **Don't use this for:**
 
-- the application's *runtime* S3 access (upload/download/presign) → `./py/py-aws-s3.md`
-- general Python service architecture → `./py/py-backend-architecture.md`
+- the application's *runtime* S3 access (upload/download/presign) → `../py/py-aws-s3.md`
+- general Python service architecture → `../py/py-backend-architecture.md`
 
 > **Status: complete.** All architecture decisions are settled and recorded in
 > [Appendix A: Architecture Decision Records](#appendix-a-architecture-decision-records)
