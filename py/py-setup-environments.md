@@ -1,6 +1,6 @@
 # Python Environment Setup
 
-> Last updated: 2026-05-11
+> Last updated: 2026-07-25
 
 ## TL;DR
 
@@ -158,6 +158,12 @@ Finally, edit the generated `pyproject.toml` so its required Python version matc
 [project]
 requires-python = ">=3.14,<3.15"
 ```
+
+### Seed The Ignore File
+
+Replace the minimal `.gitignore` that `uv init` writes with the `Python.gitignore` template from the GitHub gitignore project (https://github.com/github/gitignore), then append project-specific entries below it. Do not hand-write an ignore file from scratch — the template is the maintained baseline for the language's tooling artifacts.
+
+In a monorepo, each subproject carries its own ignore file seeded from its language's template; the repo-root ignore file holds only OS/editor and cross-cutting entries, not language rules.
 
 ### Create The Virtual Environment
 
