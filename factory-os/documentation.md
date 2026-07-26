@@ -1,6 +1,6 @@
 # Documentation — the Factory OS data model
 
-> Last updated: 2026-07-25
+> Last updated: 2026-07-26
 
 ## TL;DR
 
@@ -342,14 +342,18 @@ current truth:
 |---|---|---|
 | **Abstracting** | deliberately compressed; core only | strategy, product-concept |
 | **Total** | every current fact in its declared slice must be present | feature-spec docs, the scenario doc |
+| **Reference** | captured external/tool knowledge; no completeness obligation over product truth | vendor guides, setup notes |
 
-The two contracts sit on a **slope**, not a coin-flip. Across the species
+The first two contracts sit on a **slope**, not a coin-flip. Across the species
 `BR → FR → permanent spec → S`, the completeness obligation rises from
 **essential / foundational / abstract** (a BR charter compresses to intent) to
 **total / complete / exhaustive** (the scenario doc must enumerate every promise). It is
 the same axis as the guardrails in [`README.md`](README.md) — FR = *what*, S = *how well*.
 So the partition below isn't arbitrary; a project only chooses *where on the slope* to draw
-its abstract/total line.
+its abstract/total line. **Reference** docs sit *off* that slope entirely — they describe
+the outside world, not product promises, so the orbit gate's soundness chain never rests
+on them; their quality bar is the reference-doc law itself
+(`documentation-guidelines.md` in the standard repo).
 
 Totality is not a quality preference — it is the **soundness condition of the orbit
 gate**, via this chain:

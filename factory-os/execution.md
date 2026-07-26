@@ -119,12 +119,13 @@ is tasked with finding them.
 **What the reviewer sees** — and nothing else:
 
 1. **The diff**, with every work-order path mechanically excluded:
-   `git diff <base> -- . ':(exclude)docs/**/work-orders/**'`. The pathspec is the
-   guarantee — blindness by construction, not by discipline. `git diff` never shows
-   **untracked** files: list them with `git status --porcelain` and read each
-   directly, skipping work-order paths. In a multi-repo WO, generate the diff and
-   the listing **in each repo** — a superproject diff shows a submodule change only
-   as a pointer bump.
+   `git diff <base> -- . ':(exclude)docs/**/work-orders/**'`. For the tracked diff
+   the pathspec is the guarantee — blindness by construction, not by discipline.
+   `git diff` never shows **untracked** files: list them with
+   `git status --porcelain` and read each directly, skipping work-order paths (for
+   untracked files the skip *is* discipline — the one spot construction cannot
+   cover). In a multi-repo WO, generate the diff and the listing **in each repo** —
+   a superproject diff shows a submodule change only as a pointer bump.
 2. **Related source** — whatever repository code the diff touches or depends on.
 3. **The requirements layer** — the BR charter, its FRs, and the permanent projections.
 4. **Review history** — the bundle's `reviews/` folder and committed bundles'

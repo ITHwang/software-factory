@@ -21,6 +21,14 @@ are law, and the procedures below are binding instructions.** Read
 [`factory-os/README.md`](factory-os/README.md) before operating on any plant's
 `docs/` tree.
 
+## Table of Contents
+
+| Phase | Section |
+|-------|---------|
+| 1. Model | [The model](#the-model) |
+| 2. Operating loop | [Embedding the standard](#embedding-the-standard-one-time-per-plant) · [Daily work in a plant](#daily-work-in-a-plant) · [Publishing a change](#publishing-a-change-the-pr-flow) · [Adopting a version](#adopting-a-version-the-pointer-rule) · [Renewing the standard (the sweep)](#renewing-the-standard-the-sweep) |
+| 3. Law | [Contribution law](#contribution-law) |
+
 ## The model
 
 ```text
@@ -183,8 +191,9 @@ judges against is the [contribution law](#contribution-law) plus
   deliberately dropped. Plants never push anything — realignment is the same
   fetch + reset epilogue as the PR flow.
 - **Adoption closes the sweep** — a renewal that leaves pointers stale is
-  half-done; each plant records the new head with the standard pointer commit, via
-  a lightweight PR where the plant's `main` requires one.
+  half-done; each plant records the new head with the standard pointer commit,
+  **always via a lightweight PR** — even where `main` accepts direct pushes. The
+  pointer move is screened and recorded like any other change.
 
 ## Contribution law
 

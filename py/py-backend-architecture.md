@@ -1,6 +1,6 @@
 # Python Backend Architecture (Ports & Adapters)
 
-> Last updated: 2026-07-25
+> Last updated: 2026-07-26
 
 ## TL;DR
 
@@ -15,7 +15,7 @@ Lightweight ports-and-adapters. Three layers: **entities**, **services + ports**
 - reviewing a PR for layer/dependency violations
 
 **Don't use this for:**
-- the Protocol vs ABC vs mixin decision -> `./abstractions.md`
+- the Protocol vs ABC vs mixin decision -> `./py-abstractions.md`
 - persistence-layer mechanics (SQLAlchemy, repositories, transactions) -> `./sqlalchemy.md`
 - LLM capability ports with Langfuse-backed prompt templates -> `./langfuse.md`
 - DI container wiring details -> `./dependency-injector.md`
@@ -268,8 +268,8 @@ Loading rules:
 
 ## See Also
 
-- [./abstractions.md](./abstractions.md) — Protocol vs ABC vs mixin decision.
-- [./aws-s3.md](./aws-s3.md) — worked Repository + adapter example.
+- [./py-abstractions.md](./py-abstractions.md) — Protocol vs ABC vs mixin decision.
+- [./py-aws-s3.md](./py-aws-s3.md) — worked Repository + adapter example.
 - [./dependency-injector.md](./dependency-injector.md) — DI wiring patterns.
 - [./sqlalchemy.md](./sqlalchemy.md) — persistence layer in this style (`RDBClient`, `UserRepository`).
 - [./langfuse.md](./langfuse.md) — LLM capability ports with Langfuse-backed prompt templates.

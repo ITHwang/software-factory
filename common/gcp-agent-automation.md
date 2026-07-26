@@ -1,6 +1,6 @@
 # GCP Agent-Automation
 
-> Last updated: 2026-07-19
+> Last updated: 2026-07-26
 
 ## TL;DR
 
@@ -15,6 +15,15 @@ mirror.
 - handing an agent a GCP identity to run Terraform / `gcloud` on your behalf
 - bootstrapping a new project's GCP setup from nothing
 - choosing a low-cost serving shape on GCP (Cloud Run + GCS + serverless Postgres)
+
+## Table of Contents
+
+| Phase | Section |
+|-------|---------|
+| 1. Shape | [Reference deployment shape](#reference-deployment-shape-low-traffic-default) |
+| 2. Decisions | [GADR ledger](#gadr-ledger-mirrors-aws-adr-intents) |
+| 3. Patterns | [Storage & delivery](#storage--delivery--the-signed-url-pattern) · [Persistence boundary](#persistence-boundary) · [Compute & batch](#compute--batch) · [Production deployment authority](#production-deployment-authority) · [Cross-origin auth wiring](#cross-origin-auth-wiring) |
+| 4. Cost | [Cost posture](#cost-posture-verify-with-the-pricing-calculator-at-kickoff) |
 
 ## Reference deployment shape (low-traffic default)
 
