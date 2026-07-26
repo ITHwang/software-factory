@@ -1,6 +1,6 @@
 # How to Use the Software Factory
 
-> Last updated: 2026-07-18
+> Last updated: 2026-07-26
 
 ## TL;DR
 
@@ -13,6 +13,7 @@ procedure for that loop, plus the law governing what content may live here.
 **Use this when:**
 - adding this repo to a project, or bootstrapping a fresh clone of a plant
 - syncing the standard, publishing a change to it, or adopting a new version in a plant
+- renewing the standard across every checkout at once (the periodic sweep)
 - deciding whether (and in what form) a piece of knowledge belongs in this repo
 
 **If you are an agent working in a plant that embeds this repo: the documents here
@@ -128,6 +129,62 @@ The pointer commit means exactly one thing: **"this project's official dependenc
 version moved."** It always points at an `origin/main` commit, never at unpublished
 local work. Until a plant adopts, its pointer stays where it was — fresh clones and
 CI see the older, published standard, while the working tree tracks the newer one.
+
+## Renewing the standard (the sweep)
+
+Deferral is allowed between sweeps: each checkout stacks commits on its local `main`
+and may carry uncommitted edits on top — divergence accumulates by design. The
+**sweep** is the batch form of [Publishing a change](#publishing-a-change-the-pr-flow):
+one periodic operation that gathers every checkout's divergence, converges it into
+one coherent state, reviews it, and lands it as a single squash-merged PR — the one
+open PR the rule allows; the freeze below is the "do not stack while a PR is open"
+clause extended back to census time. No work order is minted — this repo runs no
+Factory OS `docs/` tree, so the sweep borrows only the execution tail, and the
+requirements layer the reviewer's
+[adversarial blind review (ABR)](factory-os/execution.md#adversarial-blind-review)
+judges against is the [contribution law](#contribution-law) plus
+[`documentation-guidelines.md`](documentation-guidelines.md).
+
+```text
+  Ⓗ = owner approval gate
+
+  Ⓗ census             discover every checkout — scan the workspace for each
+                       project embedding this repo, plus the standard's own
+                       clone; per checkout, list commits ahead of origin/main
+                       and every staged/unstaged edit; standard edits FREEZE
+                       everywhere until the epilogue completes
+  Ⓗ converge           in the standard's own clone, on top of origin/main,
+                       collect ALL of it — cherry-pick each checkout's commits,
+                       apply its staged/unstaged edits as a diff — and resolve
+                       conflicts semantically into one coherent text; no
+                       commits are made in the plants
+  Ⓗ ABR                (review loop — judged against the contribution law;
+                       findings hand straight back to the implementer)
+  Ⓗ accept approval
+     landing            hygiene re-check ─▶ atomic commits ─▶
+                        push main:feature/<sweep-name> ─▶ one squash-merge PR
+  Ⓗ merged
+     epilogue           per checkout: fetch ─▶ completeness check ─▶ reset --hard
+                        origin/main · per plant: pointer bump ("Update
+                        software-factory to <short-hash>") via a lightweight PR
+
+  today: ALL boundary gates on · gates come off as the process proves itself
+```
+
+- **The merge site is the standard's own standalone clone** — one that is no
+  plant's submodule, so no superproject sees churn while the sweep converges. If it
+  carries divergence of its own, it is just another census source.
+- **Semantic convergence, not textual union** — two checkouts may have evolved the
+  same document independently; the converger merges intents into one coherent text
+  and flags contested resolutions for the review to judge.
+- **The completeness check guards the only destructive command** — before any
+  `reset --hard origin/main`, diff the checkout (commits *and* working tree)
+  against the new `origin/main` and confirm every hunk is represented upstream or
+  deliberately dropped. Plants never push anything — realignment is the same
+  fetch + reset epilogue as the PR flow.
+- **Adoption closes the sweep** — a renewal that leaves pointers stale is
+  half-done; each plant records the new head with the standard pointer commit, via
+  a lightweight PR where the plant's `main` requires one.
 
 ## Contribution law
 

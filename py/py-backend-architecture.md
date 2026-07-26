@@ -1,6 +1,6 @@
 # Python Backend Architecture (Ports & Adapters)
 
-> Last updated: 2026-05-16
+> Last updated: 2026-07-25
 
 ## TL;DR
 
@@ -11,6 +11,7 @@ Lightweight ports-and-adapters. Three layers: **entities**, **services + ports**
 - starting a new domain package and laying out `apis/services/ports/entities/adapters`
 - deciding whether a new outbound dependency deserves a port or should call a client directly
 - naming a new port or adapter
+- deciding where a setting lives: YAML config vs env/secret vs code constant
 - reviewing a PR for layer/dependency violations
 
 **Don't use this for:**
@@ -32,6 +33,7 @@ Lightweight ports-and-adapters. Three layers: **entities**, **services + ports**
 | [Naming: Adapters](#naming-adapters) |
 | [When To Use Ports](#when-to-use-ports) |
 | [Services And FastAPI](#services-and-fastapi) |
+| [Configuration And Secrets](#configuration-and-secrets) |
 | [See Also](#see-also) |
 | [Anti-Patterns](#anti-patterns) |
 
@@ -74,7 +76,7 @@ What sits above a domain: the entry point, the package, and the global wiring fi
 
 - **`run.py`** — process entry. Loads `.env`, validates `API_ENV`, calls `uvicorn.run`. Typically a `click` CLI exposing `--port` / `--ssl-keyfile` options.
 - **`app/common/`** — shared infra. Holds low-level `clients/`, the `CustomError` hierarchy + global handlers, and FastAPI middleware/dependencies. No business logic. Never imports from `app/domains/`.
-- **`app/config/`** — settings loading (env vars + yaml). Other layers receive config via the DI container; they do not import `config` directly.
+- **`app/config/`** — settings loading (env vars + yaml). Other layers receive config via the DI container; they do not import `config` directly. See [Configuration And Secrets](#configuration-and-secrets).
 - **`app/domains/`** — one folder per business domain. Each follows the [layer layout](#layer-layout) below.
 - **`app/utils/`** — pure-function helpers. No I/O, no DI, no domain types.
 - **`app/containers.py`** — global DI container. Loads config, composes per-domain sub-containers, declares wiring for the API packages.
@@ -246,6 +248,23 @@ Services are framework-agnostic. The boundary is sharp.
 - **Auth context** (`CurrentUser`, derived from the request's bearer token). Routes receive it via `Depends(get_current_user)`. See [`./py-auth.md`](./py-auth.md) for the worked pattern.
 
 Both exceptions exist because the underlying state is **strict request-scoped**. Everything else (app-scoped singletons/resources, request-owned factory services, services holding ports) flows through `dependency-injector`'s `@inject` + `Provide`.
+
+## Configuration And Secrets
+
+Every setting has exactly one of three homes, decided by two questions: *is it secret or machine-specific?* and *is it a product rule or an environment knob?*
+
+| Home | What lives there | Git |
+|---|---|---|
+| **YAML files** (`config/`) | Non-secret, environment-shaped settings: allowed origins, feature/storage modes, cookie names, token issuer/audience, base URLs | Tracked |
+| **Env / `.env` file** | Secrets and machine-specific values: database DSNs, private keys, API credentials, local filesystem roots | Untracked; a committed `.env.example` documents every variable with placeholder values |
+| **Code constants** | Fixed product contracts (e.g. token TTLs, retry windows) that are law, not knobs — putting them in config invites drift | Tracked (it's code) |
+
+Loading rules:
+
+- `app/config/` materializes the env side as a pydantic-settings `BaseSettings` class and parses YAML into typed config objects. Environment selection is a single env var choosing the YAML overlay (`config/base.yaml` + `config/<env>.yaml`; environments are an enumerated set — e.g. `local`/`prod`, growing to `dev`/`qa`/`staging` as the product needs them — and an unknown value fails loudly at startup).
+- **Real environment variables beat `.env` file values** (pydantic-settings' default precedence). This is load-bearing: platform-injected production values always win, and a stray local file can never shadow them.
+- Only `containers.py` consumes the loaded config; every other layer receives values through the DI container and never imports `config` directly.
+- **Production secrets are never files.** The deployment platform injects them as env vars from its secret manager (e.g. Cloud Run `--set-secrets`); the same `BaseSettings` class reads them unchanged. `.env*` stays in `.gitignore` (except `.env.example`) and in `.dockerignore`, so no image or commit can carry one.
 
 ## See Also
 

@@ -1,6 +1,6 @@
 # Factory OS — one data model, three loops
 
-> Last updated: 2026-07-18
+> Last updated: 2026-07-25
 
 ## What this is
 
@@ -63,7 +63,7 @@ A complementary picture for the Execution loop, handy before the tour below:
         FR — "what to do"  (guardrail)
    ═══════════════════════════════════════════════
      ▸ WO   ▸ WO        ▸ WO      cars: parallel work — a DAG
-         ▸ WO   ▸ WO               running inside the ONE active BR
+         ▸ WO   ▸ WO               each with CL + execution log
    ═══════════════════════════════════════════════
         S — "how well / acceptance"  (guardrail)
 
@@ -77,6 +77,12 @@ time), the WOs are the *motion through it* (many, in parallel). **FR** fixes **w
 build; **S** fixes **how well** it must behave to be accepted — the two rails that keep
 each WO in its lane. (A subproject like a frontend or backend is *not* its own highway; it
 shares the project's single lineage — see [`documentation.md`](documentation.md).)
+
+```text
+BR/FR CL   requirement decisions
+WO CL      implementation decisions and plan changes
+WO log     actions, evidence, experiments, failures
+```
 
 The two rails are **asymmetric**: the FR is an event-axis document, **BR-local and
 mortal** — it seals with its BR (its "S-deltas" are only *planned edits* to the
@@ -137,23 +143,34 @@ gates in [`orbit-engineering.md`](orbit-engineering.md).
  │   │    orbit gates spin as the WO works, up to target  ◀── ORBIT
  │   │      │ green
  │   │      ▼
- │   │    PR merges → the CHANGE LANDS THREE WAYS, atomically:
+ │   │    requirement change → LAND THREE WAYS, atomically:
  │   │      · a CL row in the owning BR/FR changelog (delta + rationale)
  │   │      · the permanent docs edited IN THE SAME MOTION,          ◀── the fold
  │   │        each changed sentence citing BRnnn-FRnnn-CLnnn              is continuous,
  │   │      · scenario deltas landed in the scenario doc               not deferred
+ │   │    WO plan change → BRnnn-WOnnn-CLnnn
+ │   │    execution evidence → WO execution log
  │   └────┘ (repeat per WO; FRs settle one by one)
  ▼
  ③ BR committed ───────────── the seal ─────────────────────────────
  │  gate: all FRs settled · permanent reflected & cited · scenario
  │  suite green · success criteria met.
- │  The BR becomes one immutable commit on the project's single
- │  requirement lineage. Its changelogs stop accumulating. Forever.
+ │  The BR becomes one sealed commit on the project's requirement
+ │  lineage. Only committed HEAD may receive a gap amendment in place.
  ▼
  ④ the spawn ────────────────────────────────────────────────────────
     the enriched permanent docs are the onboarding surface leadership
     reads to decide what's next — the next BR is conceived from the
     state the last one left behind.
+```
+
+Maintenance follows one short route:
+
+```text
+maintenance
+    ├─ active BR exists ──▶ add WO there
+    └─ no active BR ──────▶ amend committed HEAD in place
+                              (BR stays committed; bundle stays put)
 ```
 
 Two properties make this agent-automatable rather than merely tidy:

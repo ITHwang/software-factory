@@ -1,6 +1,6 @@
 # Orbit Engineering — the verification loop
 
-> Last updated: 2026-07-18
+> Last updated: 2026-07-19
 
 ## TL;DR
 
@@ -9,6 +9,11 @@ once, then re-verify it unchanged in progressively more realistic environments**
 (orbits), promoting only by discrete, fully-green **quantum jumps**. Its load-bearing
 addition is the **soundness condition** — a gate means anything only if the suite is a
 *total projection* of the requirements — plus the enforcement rules that keep it total.
+
+> **Recommended, not mandatory — the product side.** Orbit engineering and its scenario
+> suite are the acceptance/regression machinery for a repo that ships and operates a
+> **product**; a project without that need may run without them. (See
+> [`documentation.md`](documentation.md) § Feature docs.)
 
 **Use this when:**
 - defining the done-gate of a WO, PR, or BR commit
@@ -35,11 +40,14 @@ Think of the loop as **electron orbits around a nucleus**. The nucleus = the cod
 The orbits = verification levels.
 
 **The essence is domain-agnostic.** An orbit is a **fidelity/reliability level**, and the
-*same test case* is re-run unchanged as fidelity rises through three canonical rungs —
-**mock → local → deploy** (test after mocking · test on the full thing locally · test after
-deploying). Everything below (MSW, browsers, Playwright, docker) is the **web/app instance**
-of that ladder; a **backend/batch** instance rides the identical rungs (fixture-mock →
-testcontainers → deployed job). The atomic-orbit picture is just the ladder's shape:
+*same test case* is re-run unchanged as fidelity rises through four canonical rungs —
+**mock → local → remote non-production → production**. Orbit 2 may contain zero or more
+ordered promotion stages (`2.1` dev · `2.2` QA · `2.3` staging are conventional examples);
+a low-blast-radius MVP may leave orbit 2 empty and jump directly from local to production.
+Everything below (MSW, browsers, Playwright, docker) is the **web/app instance** of that
+ladder; a **backend/batch** instance rides the identical rungs (fixture-mock →
+testcontainers → remote job → production job). The atomic-orbit picture is just the
+ladder's shape:
 
 - **Inner orbit** = small / spins with little energy / fast and frequent / mostly fake
 - **Outer orbit** = large / requires lots of energy / slow and occasional / mostly real
@@ -49,26 +57,32 @@ separated**; nothing exists between them (quantization). Movement is always a
 **quantum jump**.
 
 ```text
-   ┌──────────────────── Orbit 2 · Deployed ────────────────────────┐
-   │   deploy to an ephemeral dev env via IaC → re-run the scenario │
-   │                                                                │
-   │   ┌────────────── Orbit 1 · Integration ──────────────┐        │
-   │   │   spin up the full stack locally → re-run it      │        │
-   │   │                                                   │        │
-   │   │   ┌────────── Orbit 0 · Mock ──────────┐          │        │
-   │   │   │  BE: unit-test logic w/ mocks      │          │        │
-   │   │   │  FE: scenario via MSW, no backend  │          │        │
-   │   │   │             · code ·               │          │        │
-   │   │   └────────────────────────────────────┘          │        │
-   │   │              ↑ quantum jump                       │        │
-   │   └───────────────────────────────────────────────────┘        │
-   │                  ↑ quantum jump                                │
-   └────────────────────────────────────────────────────────────────┘
+   ┌─────────────────────── Orbit 3 · Production ───────────────────────┐
+   │   run against the real production service                          │
+   │                                                                    │
+   │   ┌───────────── Orbit 2 · Remote non-production ──────────────┐   │
+   │   │  0..N stages: 2.1 dev · 2.2 QA · 2.3 staging               │   │
+   │   │                                                            │   │
+   │   │   ┌────────────── Orbit 1 · Integration ──────────────┐    │   │
+   │   │   │  spin up the full stack locally → re-run it       │    │   │
+   │   │   │                                                   │    │   │
+   │   │   │   ┌──────── Orbit 0 · Mock ─────────┐             │    │   │
+   │   │   │   │ BE logic + FE scenario via MSW  │             │    │   │
+   │   │   │   │            · code ·             │             │    │   │
+   │   │   │   └─────────────────────────────────┘             │    │   │
+   │   │   └───────────────────────────────────────────────────┘    │   │
+   │   └────────────────────────────────────────────────────────────┘   │
+   └────────────────────────────────────────────────────────────────────┘
 
    inner = small · low energy · fast & frequent
    outer = large · high energy · slow & occasional
    between = nothing (no "almost integrated" state exists)
 ```
+
+The nesting shows fidelity, not a mandatory release pipeline. An MVP can make the
+explicit quantum jump **orbit 1 → orbit 3**. As consequences grow, the project may
+occupy orbit 2 with one or more promotion stages without changing the scenarios.
+The decimal labels order stages *within* orbit 2; they are not new fidelity floors.
 
 ## Quantum jump = promotion gate
 
@@ -85,16 +99,16 @@ energy charged to jump**. That parsimony is what makes the loop automatable.
 
 ## Trade-offs
 
-| | Orbit 0 · Mock | Orbit 1 · Integration | Orbit 2 · Deployed |
-|---|---|---|---|
-| Orbit size / energy | small / low | medium | large / high |
-| Spin frequency | every save | before commit / merge | merge / nightly |
-| Time per lap | seconds | tens of seconds ~ minutes | minutes ~ tens of minutes |
-| Determinism | high | medium | low (can be flaky) |
-| Failure diagnosis | clear — my logic | fairly clear — an integration point | murky — code? network? deploy? external? |
-| What gets spun up | nothing (in-process) | full local stack (docker) | real dev env (IaC) |
-| External dependencies | all mocked | real (testcontainers etc.) | real + real infra |
-| Verification question | does the logic behave as intended | does it actually integrate | does it work deployed |
+| | Orbit 0 · Mock | Orbit 1 · Integration | Orbit 2 · Remote non-prod | Orbit 3 · Production |
+|---|---|---|---|---|
+| Orbit size / energy | small / low | medium | large / high | largest / highest |
+| Spin frequency | every save | before commit / merge | merge / nightly | release / post-deploy |
+| Time per lap | seconds | tens of seconds ~ minutes | minutes ~ tens of minutes | minutes ~ tens of minutes |
+| Determinism | high | medium | low (can be flaky) | lowest; live state is real |
+| Failure diagnosis | clear — my logic | fairly clear — an integration point | murky — code? network? deploy? external? | murky + operational impact |
+| What gets spun up | nothing (in-process) | full local stack (docker) | remote dev/QA/staging, when configured | the production service |
+| External dependencies | all mocked | real (testcontainers etc.) | real + real infra | real + production identity/data |
+| Verification question | does the logic behave as intended | does it actually integrate | does it work remotely | does the released service work |
 
 Frequency, speed, determinism, and diagnosability are all **consequences of orbit
 size**. Small orbits are cheap so they spin constantly; large orbits are expensive so
@@ -118,12 +132,16 @@ Two things about orbits are **invariant**; everything else is a project paramete
   [The soundness condition](#the-soundness-condition)). Concretely: **orbit N's suite =
   every scenario with floor ≤ N.** Most scenarios have floor 0 (mock suffices); a security
   or delivery scenario floors at 1 (real stack) or higher. The floor is declared in the
-  scenario's header and enforced by the runner + a debt check (below).
+  scenario's header and enforced by the runner + a debt check (below). **Floors are whole
+  orbit numbers only.** A floor-2 scenario runs at every configured `2.x` stage and again
+  at orbit 3; a decimal stage never becomes scenario metadata. When orbit 2 is empty, the
+  orbit-3 run still honestly exercises floor-2 scenarios.
 
 **Choosing a floor.** Floor = the minimum orbit where the scenario's promise is
 *honestly* verifiable: promise honest in the mock world → **0** · promise about real
 machinery (token rotation, live generation, signed URLs) → **1** · promise that exists
-only in deployment physics (real-domain cookies, cold starts, CDN behavior) → **2**.
+only in remote deployment physics (cold starts, managed identity, CDN behavior) → **2** ·
+promise about the production serving boundary itself (domain/configuration) → **3**.
 For a multi-case scenario, floor = the **minimum over its cases**; per-case orbit
 knowledge lives in spec code (gating), while the declared floor stays coarse — it
 exists for pre-boot selection and the debt list, never as a run-plan mirror.
@@ -132,6 +150,31 @@ What is **not** fixed — set per project: the exact spin cadence (the Spin-freq
 the table above is the typical web/app rhythm, not law) and *where* the human enters (which
 orbit stops being agent-autonomous). The methodology fixes only the gradient and the per-WO
 target; a project draws its own autonomy cut-line along it.
+
+At orbit 3, the cut-line is a function of both the product's maturity and the particular
+change's risk:
+
+```text
+required human involvement = product-maturity baseline + change risk
+```
+
+The relationship is monotonic: as production consequences grow, human ownership cannot
+decrease without a new explicit risk ruling. A useful example — not a universal
+lifecycle — is:
+
+| Product maturity | Example orbit-3 posture |
+|---|---|
+| Pre-user MVP | Agent deploys, verifies, diagnoses, and rolls back autonomously within guardrails |
+| Early users | Agent deploys automatically; a human is notified and owns ambiguous or irreversible decisions |
+| Growing product | Agent prepares and executes; a human approves production promotion |
+| Mature / high-stakes | Human owns release timing, approval, migrations, and irreversible recovery; the agent performs bounded mechanical work |
+
+More human ownership does **not** mean more manual command entry. Short-lived CI identity
+should keep performing repeatable deployment work; what moves toward the human is authority
+over timing, intent, and consequential or irreversible decisions. Maturity is measured by
+consequences — active users, irreplaceable data, revenue or service obligations,
+material traffic/cost, and concurrency of deployers — not elapsed calendar time
+alone.
 
 ## Orbit definitions
 
@@ -149,8 +192,9 @@ In-process, zero external dependencies; where the agent spins on every save.
 - **Backend/batch instance (no frontend).** When a subproject has no UI, the *scenario* is
   authored at orbit 0 as a **fixture-driven end-to-end run** — the pipeline or service
   exercised over injected fixtures with external deps mocked — then reused upward unchanged
-  (orbit 1 swaps mocks for testcontainers; orbit 2 runs the deployed job). Same ladder:
-  MSW's slot is taken by fixtures, the browser's by the process entrypoint.
+  (orbit 1 swaps mocks for testcontainers; orbit 2 runs the remote non-production job
+  when configured; orbit 3 runs the production-safe form). Same ladder: MSW's slot is
+  taken by fixtures, the browser's by the process entrypoint.
 
 ### Orbit 1 · Integration — the middle orbit
 
@@ -159,14 +203,32 @@ The BE and FE that spun separately at orbit 0 are **wired together for the first
 here** — same scenarios, now over a real backend + real persistence + real
 integrations. Core question: does what the inner orbit built actually integrate?
 
-### Orbit 2 · Deployed — the largest orbit
+### Orbit 2 · Remote non-production
 
-**Actually deploy** to a dev environment via IaC; re-run the same scenarios against
-the deployed URL. Merge / nightly / on-demand; **human-gated** — its failures have the
-worst signal-to-noise (code? network? deploy race? external flakiness?), so it stays
-out of the agent's tight loop. Environments are **ephemeral** (per branch/PR, torn
-down after): a long-lived shared server pollutes signals with state drift, seed
-pollution, and concurrent-run collisions.
+**Actually deploy** away from the workstation; re-run the same scenarios against a
+non-production URL. A project may configure zero or more ordered stages here. `2.1`
+dev, `2.2` QA, and `2.3` staging are conventional labels, not mandatory universal
+environments. Every configured stage reuses the integer-floor suite unchanged.
+
+Merge / nightly / on-demand is typical. Failures have worse signal-to-noise (code?
+network? deploy race? external flakiness?), so this orbit stays out of the agent's
+tight loop. Test stages are ephemeral by default (per branch/PR, torn down after):
+a long-lived shared server can pollute signals with state drift, seed pollution, and
+concurrent-run collisions.
+
+### Orbit 3 · Production — the largest orbit
+
+Run the unchanged, production-safe scenario suite against the real production service after
+deployment. Production adds identity, domain, release-configuration, durable-state, and
+serving-boundary physics that a non-production host cannot reproduce completely.
+Assertions use designated synthetic identities/data, remain non-destructive, and stop
+rather than attempt ambiguous repair.
+
+A project with an explicitly low production blast radius may authorize an agent-automated
+**orbit 1 → orbit 3** MVP jump when rollback, backup, audit, cost limits, least-privilege
+short-lived deployment identity, and a human kill switch are live. As the maturity baseline
+or change risk rises, the project occupies one or more orbit-2 stages and moves orbit-3
+authority toward humans according to the gradient above.
 
 ### The boundary criterion & config axes
 
@@ -174,8 +236,9 @@ Three rules keep the orbit boundary sharp:
 
 - **The orbit boundary is where the client runs**, not where backing services live —
   orbit-1 = a localhost client (browser, or the process entrypoint in the backend/batch
-  instance) driving the suite against the local stack; orbit-2 = the same client driving
-  it against the deployed host. **Backing storage (and other managed externals) is an
+  instance) driving the suite against the local stack; orbit-2/3 = the same client driving
+  it against a remote non-production/production host. **Backing storage (and other managed
+  externals) is an
   orthogonal runtime-config axis**, not an orbit property: a ladder like
   local × filesystem → local × cloud-storage → deployed × cloud-storage keeps the first
   two rungs inside orbit-1.
@@ -195,18 +258,19 @@ Three rules keep the orbit boundary sharp:
 
 ## The scenario is written once and reused upward
 
-The heart of the model. One scenario, three spins, only fidelity changes:
+The heart of the model. One scenario, up to four spins, only fidelity changes:
 
 | Orbit | Frontend | Backend | Execution form |
 |---|---|---|---|
 | 0 | scenario via MSW ✅ | mock-based unit tests (independent) | FE alone, BE not wired |
 | 1 | scenario ✅ | scenario ✅ | full local stack |
-| 2 | scenario ✅ | scenario ✅ | deployed dev env |
+| 2 | scenario ✅ | scenario ✅ | every configured remote non-production stage |
+| 3 | scenario ✅ | scenario ✅ | production-safe run against the production service |
 
 (The columns are the web/app instance; a backend-only instance collapses to a single
-**scenario** column — the fixture-driven run — reused across the same three rows.)
+**scenario** column — the fixture-driven run — reused across the occupied rows.)
 
-If each level ran *its own* tests, they would be three test suites — not orbits. The
+If each level ran *its own* tests, they would be separate test suites — not orbits. The
 identity of the scenario across fidelities is what makes "green here predicts green
 there" a rational inference, and it imposes a **freeze discipline**: the suite must be
 final before orbit 1 starts; any change after that is a methodology finding recorded
@@ -266,11 +330,12 @@ directions are **greppable/mechanical** — spec titles carry scenario IDs; scen
 link feature-doc paths; the runner knows its orbit — so a gate checks them without
 human review (e.g. a project's scenario-sync check script).
 
-**CI and the orbits.** The canonical mapping of gate stages: the PR gate runs
-**orbit-0** (fast, deterministic); a human runs **orbit-1** locally before merge (real
-externals make it slow and quota'd); CI crosses the boundary — merge → deploy → the
-**orbit-2** suite against the deployed host. So the CI orbit set is **{0, 2}**, and
-floor-1 debt clears when orbit-2 joins CI — never by CI adopting orbit-1.
+**CI and the orbits.** A mature pipeline commonly maps PR → orbit 0, local pre-merge
+verification → orbit 1, CI non-production promotion(s) → orbit 2, and approved release
+plus post-deploy verification → orbit 3. A low-blast-radius MVP may intentionally omit
+orbit 2, making its CI orbit set **{0, 3}** — there, floor-1 and floor-2 debt clears
+when the orbit-3 suite runs (in general, a floor's debt clears when the pipeline
+gains **that** orbit); never relabel a lower-fidelity run to hide an omitted rung.
 
 **The false-green rule (why (1) and (3) both exist).** A gate's green means "nothing we
 promised is broken" *only* if the suite is a total projection (rule 1) **and** every
@@ -326,8 +391,9 @@ Findings that generalize, earned by application:
   asserted on every page should be a `for (page of PAGES) test(...)` loop emitting N
   separate tests — per-page red isolation without duplicated bodies. This is the
   runtime shape of the scenario doc's sub-case numbering (`Snnn.1..4`).
-- **Orbit-2 environments are ephemeral, always** (see the orbit definition) — the
-  rule earns its place here because every violation so far produced dirty signals.
+- **Disposable orbit-2 stages are ephemeral by default** (see the orbit definition) —
+  long-lived shared stages require an explicit reason because accidental reuse produces
+  dirty signals. Orbit 3 is durable by definition.
 
 ## Position in the triangle
 
@@ -338,8 +404,8 @@ Orbit engineering is the third vertex of the Factory OS loop
   loop; that totality is precisely what the gate's soundness spends.
 - **Gates** the Execution loop — a WO spins its inner orbit continuously and must charge to
   its **target orbit** to land, and the **BR commit condition includes "suite green"** at
-  the BR's target orbit; a quantum jump is thus the verification half of every promotion
-  the project makes.
+  the BR's target orbit (where the project keeps a suite — see the banner up top); a
+  quantum jump is thus the verification half of every promotion the project makes.
 - **Returns findings** — any spec that can't survive an orbit unchanged, any
   environment failure, any coverage hole becomes a dated amendment to this document
   (a reviewed commit — git history is this law's changelog) and, when it changes a
