@@ -116,7 +116,7 @@ is tasked with finding them.
 | reviewer | an isolated agent, fresh context | find defects · hygiene sweep · verdict |
 | owner | the human | approve every gate ([harness dial](#the-harness-dial)) · merge |
 
-**What the reviewer sees** — and nothing else:
+**What the reviewer sees** — the standard set:
 
 1. **The diff**, with every work-order path mechanically excluded:
    `git diff <base> -- . ':(exclude)docs/**/work-orders/**'`. For the tracked diff
@@ -127,7 +127,13 @@ is tasked with finding them.
    cover). In a multi-repo WO, generate the diff and the listing **in each repo** —
    a superproject diff shows a submodule change only as a pointer bump.
 2. **Related source** — whatever repository code the diff touches or depends on.
-3. **The requirements layer** — the BR charter, its FRs, and the permanent projections.
+3. **The requirements layer** — the BR charter, its FRs, and the permanent
+   projections **this change does not touch**. `docs/permanent/` is not uniform:
+   requirement projections, mechanism docs and results/evidence narratives all
+   live there. Which of the two a doc is — trusted reference, or artifact under
+   review — is decided by the **diff, not the folder**. A projection this change
+   writes or edits carries no more authority than the code beside it, however
+   settled its prose sounds.
 4. **Review history** — the bundle's `reviews/` folder and committed bundles'
    (`docs/committed/*/reviews/`): how this project reviews — the patterns, the
    strictness, the security emphases, the owner's accumulated review sense.
@@ -136,6 +142,46 @@ is tasked with finding them.
 implementer's session — approach, decisions, reasoning. The blind is
 **content-level, not existence-level**: WO IDs legitimately appear in charters and
 dashboards; what stays dark is the implementation narrative.
+
+**That blind is the floor, not the ceiling.** Those two exclusions are
+mechanical and always hold. Everything else about the reviewer's context is the
+**implementer's judgment**, made per change so the review is fair: an artifact
+that *states* its own conclusions may need the raw evidence read first; a
+documentation change may put files in `docs/permanent/` that are the artifact
+under review rather than the reference layer to trust. Composing that context is
+part of running the review well — and because the right answer differs per
+change, **the scope is what the Ⓗ ABR gate approves**: the implementer proposes
+it with the change in hand, before any reviewer is spawned; the owner approves or
+retunes it there. That is the existing phase boundary carrying an agenda, not a
+new gate — once it opens, the loop runs with no interrupts inside it.
+
+**The round header records that scope in two lines, written by different
+parties, in the order they happen.** `Blinded:` comes first because the blind is
+set at the gate, before anything is read — it is the **implementer's**
+declaration, and it is written as paths or globs (`docs/**/work-orders/**`),
+plus anything further held back. Path form on both lines is what makes the
+check mechanical: a contradiction is an entry on `Read:` that falls inside an
+entry on `Blinded:`, not a judgement call. The one member that is not a path
+stays named as itself — `implementer-session` — because dressing it as a path
+would imply a check that cannot be run. `Read:` is the **reviewer's own**
+enumeration of what it actually opened — plain file paths are fine; a glob is
+optional compression for when it says the same thing more clearly and concisely
+(`docs/permanent/br002-*.md` rather than sixteen filenames).
+Both describe the *reviewer*, which is what makes a contradiction between them
+legible at a glance rather than needing translation. Neither party writes the
+other's line, and that is the point — a `Read:` that
+contradicts `Blinded:` shows a breach with nobody policing one, and a source
+nobody thought to hand over is legible as an absence rather than invisible. The
+review file is append-only and seals with its BR, so a later reader can tell what
+each finding was made against, and read a *missing* finding against what was in
+view.
+
+**A divergence between the two is never edited away** — the header is append-only
+like everything else, and the next round fixes the review, not the record. If
+`Read:` fell short of what was offered, that is a **coverage gap**: the next
+round's scope redirects at the gate. If it reaches something `Blinded:` named,
+the blind **broke** for that round — its findings stand as written but cannot be
+repaired by a corrected header, so the next round runs with a fresh reviewer.
 
 **Two records, no links.** `work-orders/` is the implementer's record; `reviews/`
 is the reviewer's. They are siblings at folder level so the context isolation is
@@ -173,8 +219,24 @@ Findings that expose requirement gaps promote to CL rows citing the review.
 **The review loop**: on request-changes the implementer fixes and the **same
 reviewer** re-reviews the new diff, appending round N to the same file — its
 context holds only its reviews, so blindness survives the rounds. The loop is
-autonomous, **no owner gate inside**; it exits only on *approve*, which the owner
-then accepts.
+autonomous, **no owner gate inside** (one exception, below); it exits only on
+*approve*, which the owner then accepts.
+
+**The escalation exception — a finding that belongs to the owner holds the loop.**
+The loop's autonomy covers defects in the *implementer's artifacts* — that is what
+"the implementer fixes" means. A finding that instead **falsifies the premises of a
+recorded owner ruling** — or whose repair would re-ground an owner decision, change
+an accepted risk's factual base, or otherwise make a choice only the owner can
+make — is not foldable: repairing it in place leaves the record claiming the owner
+decided on facts the owner never saw, and an accepted risk re-grounded without the
+owner is indistinguishable from an edit nobody approved. The implementer **holds
+the loop**, takes the corrected facts to the owner as a decision (re-affirm on the
+corrected base, or re-decide), resumes only after the owner's word, and the fold
+row records the escalation with the ruling quoted. **The trigger is ownership of
+the decision, not severity**: a decision-class finding (in practice usually a
+major) holds the loop; every other finding — including majors that leave all owner
+decisions intact, and all minors and nits — folds autonomously and reaches the
+owner as the review trail after the verdict.
 
 ## The landing protocol
 
@@ -190,7 +252,11 @@ PR then lands through the same standing sequence — reconciliation is the
    (secrets/credentials → large files → unintended files), the **second pass**:
    rebase and commit organization can introduce files ABR never saw.
 3. **Atomic commits** — organize the changes into atomic commits by concern/domain.
-4. **PR** — open with a clear summary.
+4. **PR** — open with a clear summary. The description carries the **landing
+   report**: the base sha synced against, the three sweep results, and the
+   commit-by-concern plan. This is the second pass's evidence line — the mirror
+   of ABR's in-report sweep record — making landing compliance visible at the
+   merge gate; a PR without it is not ready for that gate.
 
 **The boundary**: step 1 auto-fixes only the **mechanical** class — numbering,
 citations, registration rows, links, formatting. A **semantic** conflict — two WOs'
@@ -401,7 +467,7 @@ tuning is the point of the gates.
 
   Ⓗ mint WO
   Ⓗ implement          (orbit loop — no gates inside)
-  Ⓗ ABR                (review loop — no gates inside; hygiene sweep, 1st pass)
+  Ⓗ ABR                (approve scope, then loop — no gates inside; hygiene pass 1 of 2, every round)
   Ⓗ accept approval
      landing            sync ─▶ hygiene re-check (2nd pass) ─▶ atomic commits ─▶ PR
   Ⓗ merged
@@ -421,7 +487,8 @@ file, CL rows — live in the superproject; submodules carry no `docs/` of their
 ```text
   Ⓗ mint WO
   Ⓗ implement          (all repos, same WO)
-  Ⓗ ABR                (one review loop — filtered diff and hygiene sweep PER repo)
+  Ⓗ ABR                (approve scope, then one review loop — filtered diff and
+                        hygiene sweep PER repo; no gates inside)
   Ⓗ accept approval
      landing            submodule: sync ─▶ hygiene re-check ─▶ atomic commits ─▶ PR
   Ⓗ merged              (submodule)
@@ -505,13 +572,18 @@ implementer's context):
 Perform an adversarial blind review (ABR) of the implementation. Assume defects
 exist.
 
-You may read ONLY:
+Your standard set — the Scope line below may narrow or widen it:
 1. this diff (work-order paths excluded):
    git diff <base> -- . ':(exclude)docs/**/work-orders/**'
    plus untracked files — git diff never shows them: list them with
-   git status --porcelain and read each directly (skip work-orders/ paths)
+   git status --porcelain and read each directly (skip work-orders/ paths).
+   In a multi-repo change run BOTH commands in EACH repo: a superproject diff
+   shows a submodule only as a pointer bump.
 2. related source code in the repository
-3. the requirements layer: the BR charter, its FRs, docs/permanent/
+3. the requirements layer: the BR charter, its FRs, and the permanent
+   projections THIS CHANGE DOES NOT TOUCH. A projection the change writes or
+   edits is artifact under review, not reference to trust — the diff decides,
+   not the folder.
 4. review history: the bundle's reviews/ and docs/committed/*/reviews/
 Never open any work-orders/ path. You have no access to how this was implemented.
 
@@ -527,6 +599,12 @@ scripts); expensive reruns are not.
 Each round, also run the hygiene sweep: secrets/credentials, large files,
 unintended files (e.g. .DS_Store). An approve requires a clean sweep.
 
+Scope for this review: <the blinded globs — `docs/**/work-orders/**` and
+`implementer-session` at minimum — plus what to read first and what is the
+artifact rather than the reference layer>. Put the globs on the round header's
+Blinded: line. On Read:, enumerate what you
+actually opened — paths, or globs where they are clearer and more concise.
+
 Do not modify the implementation. Only report findings: append a round section
 to the review file reviews/<YYMMDD-HHMM>-review-<change-slug>.md — one row per
 finding (severity · file:line · requirement implicated · concrete failure
@@ -541,6 +619,8 @@ file per review loop, append-only, never deleted, no WO links):
 # Review: <change title>
 
 ## Round N — YYYY-MM-DD — verdict: approve | request-changes
+Blinded: docs/**/work-orders/** · implementer-session [+ <further globs>]
+Read: <paths or globs you actually opened, e.g. docs/permanent/br002-*.md · src/**>
 | # | severity | where | requirement | failure scenario |
 |---|----------|-------|-------------|------------------|
 | 1 | blocker / major / minor | file:line | BRnnn-FRnnn | what breaks, concretely |
