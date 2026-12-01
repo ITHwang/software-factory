@@ -1,6 +1,6 @@
 # Python Environment Setup
 
-> Last updated: 2026-07-25
+> Last updated: 2026-11-29
 
 ## TL;DR
 
@@ -146,10 +146,11 @@ uv init
 
 `uv init` writes `pyproject.toml`, `main.py`, `.gitignore`, `.python-version`, and (only if missing) `README.md`. It does not remove or overwrite existing files. Re-running it after a project exists fails by design.
 
-Then drop the Python version file — `mise.toml` owns the interpreter pin:
+The owner removes the generated Python version file because `mise.toml`
+owns the interpreter pin:
 
 ```bash
-rm -rf .python-version
+rm .python-version
 ```
 
 Finally, edit the generated `pyproject.toml` so its required Python version matches the `mise.toml` pin:
