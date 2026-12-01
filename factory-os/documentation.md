@@ -1,6 +1,6 @@
 # Documentation — the Factory OS data model
 
-> Last updated: 2026-07-26
+> Last updated: 2026-12-01
 
 ## TL;DR
 
@@ -38,8 +38,8 @@ Every document in the product archive lives on exactly one of two axes:
   "what happened, in order, and why"       "what is true right now"
 
   leadership decision                      docs/permanent/
-    └─ BR001 ██████████ committed            ├─ strategy / concept docs
-    └─ BR002 ██████████ committed            ├─ feature-spec docs
+    └─ BR001 ██████████ done                 ├─ strategy / concept docs
+    └─ BR002 ██████░░░░ active               ├─ feature-spec docs
     └─ BR003 ████████░░ active ──────────▶   ├─ scenario doc
          │   (changelogs accumulating) fold  └─ registries, contracts, ADRs
          ├─ FR001 (its changelog)    (continuous,
@@ -50,15 +50,15 @@ Every document in the product archive lives on exactly one of two axes:
 ```
 
 - The **event axis** is event-sourced: documents are born and accumulate append-only
-  CL rows while open. BR/FR requirement history seals at commit except for the
-  HEAD-only amend window; each WO owns its implementation-decision history.
+  CL rows while active; once a BR is done, its bundle is a frozen record
+  ([§ BR](#br--business-requirement)). Each WO owns its implementation-decision history.
 - The **state axis** holds **projections** (read models): documents edited in place so
   they always describe the present. They are *derived* — authority over *why* they say
   what they say lives in the event axis, reachable through citations.
 - The **fold** is the act of updating a projection to absorb an event-axis change. In
   git the fold is automatic (`checkout` materializes all history); here it is
-  **editorial labor** — a human or agent rewrites prose. That difference is why commit
-  gates must verify the fold happened (see [`execution.md`](execution.md)).
+  **editorial labor** — a human or agent rewrites prose. That difference is why the
+  done gate must verify the fold happened (see [`execution.md`](execution.md)).
 
 Why two axes instead of one: a single in-place doc loses *why* (audit fails); a single
 event log makes *now* a replay computation (reading fails — and for agents, replay is
@@ -79,66 +79,61 @@ A species earns existence only by answering a question no other species answers:
 
 | Species | Axis | Question it alone answers | Mutability |
 |---|---|---|---|
-| **BR** | event | *Why are we doing this? What did we commit to?* | sealed at commit; HEAD amend only |
-| **FR** | event | *What exactly must the feature do (as a delta)?* | sealed with its BR; HEAD amend only |
+| **BR** | event | *Why are we doing this? What did we take on?* | active, then done: a frozen record |
+| **FR** | event | *What exactly must the feature do (as a delta)?* | ends with its BR |
 | **CL** | event | *What changed, when, under whose authority?* | append-only rows |
-| **S** | state | *How do we know the promises still hold?* | living suite, stable IDs |
+| **S** | state | *How do we know the promises still hold?* | living suite, stable IDs (optional, software) |
 | **WO** | event | *What implementation work was decided and executed?* | CL append-only; execution log live |
 | **permanent** | state | *What is true right now?* | edited in place, always cites |
 
 ## BR — Business Requirement
 
 A **charter** born from a leadership decision: purpose, definition, necessity, and an
-outline of the features it commits to. The unit of initiative — what an epic is in
+outline of the features it takes on. The unit of initiative — what an epic is in
 ticket systems, except it is a *document with a lifecycle*, not a container that
 vanishes on completion.
 
-**The commit model.** The lineage unit is a **project** — an independent unit with its
-own single `docs/` folder. (A repo may hold several projects, each with its own `docs/`;
-a **subproject** — e.g. a frontend or backend package — is *not* independent and has **no
-BR lineage of its own**.) A project keeps a **single, linear main lineage of BRs**; each
-finished BR is **one commit** on that lineage — one project ↔ one series (1:1). There is
-no branching and no merge machinery — at most **one BR is active per project** at a time
-(BRs run **sequentially**), and the active BR is the in-flight commit being prepared:
+BRs belong to a **project**: an independent unit with its own `docs/` folder. A repo
+may hold several projects. A **subproject**, such as a frontend or backend package, is
+not independent and has **no BRs of its own**.
 
 ```text
-  project lineage: [BR001]──[BR002]──[BR003]──▶ BR004 (active: changelogs open,
-                    committed, sealed           projections tracking live)
-
-  states:   planning ──▶ active ──▶ committed
-            (charter     (FRs        (sealed: one more commit
-             + FRs        executing    on the lineage; normal work
-             authored)    via WOs)     closed)
+  states:   active ──────────▶ done
+            (from its mint;    (its gate checked;
+             its WOs run)       bundle in docs/done/)
 ```
 
-- **"Commit" is a metaphor, not a git op.** Committing a BR seals its normal
-  requirements work and moves its bundle; git is untouched and every WO's real
-  commits stay in history. The narrow HEAD-only amend window remains available below.
-- **States**: `planning → active → committed`. Gerund forms are deliberate: they cover
-  the state from its beginning ("planned" would imply a prior state that doesn't exist).
-- **No abort.** Under continuous projection, an active BR's progress has already merged
-  into reality (code shipped, projections updated); it cannot be unwound. A failed
-  initiative **early-stops**: commit with reduced scope, record the dropped FRs in the
-  changelog, let a future BR pick up the remainder. Killing product behavior later is a
-  *new* BR that edits the projections — a new event, not a state change on an old one.
-- **Amend** is permitted only on the **HEAD** (most recent committed) BR, only in the
-  **gap** when no BR is active, and only for issue/bugfix-grade corrections. An amend
-  may add or clarify, but **may not change the meaning of any CL row that is
-  already cited** — substantive change requires a new superseding row (and possibly a
-  new BR). This inherits git's amend safety rule with one twist: our BR IDs don't
-  change on amend (no broken references, unlike rewritten hashes), so the danger is
-  *silent meaning drift* under a stable ID — hence the cited-row rule.
+Six terms carry the model:
+
+- **Main line** — the project's one line of landed work, like git's `main` branch.
+  A BR can land through one or more PRs, all on the project's main line.
+- **Active** — a BR is active from its mint. Its charter and any FRs are written in the
+  mint proposal, and the owner's word mints it. Several BRs may be active at once. A WO
+  is active from its mint too.
+- **Done** — a BR is done once its gate is checked
+  ([`execution.md`](execution.md#the-done-gate)); its bundle then moves to `docs/done/`.
+  A WO is done when its file moves to `work-orders/done/`.
+- **Frozen record** — a finished BR's bundle in `docs/done/`. No later BR edits it. Once
+  a BR is done, it takes no new scope: new scope is a new BR.
+- **Fix-only WO** — the one thing a finished BR still takes: a WO that corrects the BR's
+  record or the work it delivered. The BR stays done.
+- **Current truth** — the permanent docs, edited in place. A later BR changes them only
+  through its own CL rows; a row that replaces a finished BR's decision names the row it
+  supersedes.
+
+There is **no abort**. An active BR's work has already merged into the product and
+cannot be unwound. Success criteria it did not meet become rows for a new BR. Removing
+product behavior later is a new BR as well: a new event, not a change to an old one.
 
 ## FR — Feature Requirement
 
 A concrete feature spec **owned by a BR** (containment: the ID path is `BRnnn-FRnnn`,
 where the FR segment is a **number** like BR and CL — never a rename-prone slug; the
 feature's descriptive name is a title, `FR002: <title>`, not part of the path; the FR
-file is `feature-requirements/002-<slug>.md` in the bundle). Authored during the
-BR's planning stage from two inputs: the BR
-charter, and the **designer's UI specs (HTML)** — which are *inputs, never sources of
-truth* (when a projection and a design artifact diverge, the projection wins; the
-design is a snapshot of intent, not a contract).
+file is `feature-requirements/002-<slug>.md` in the bundle). Written in the BR's mint
+proposal from two inputs: the charter, and the **designer's UI specs (HTML)** — which
+are *inputs, never sources of truth* (when a projection and a design artifact diverge,
+the projection wins; the design is a snapshot of intent, not a contract).
 
 Two disciplines:
 
@@ -150,8 +145,9 @@ Two disciplines:
   analogy: FRs are migration files; permanent docs are the schema snapshot; a
   migration may alter or create, and either way the snapshot stays the single fold.)
 - **No own lifecycle.** FRs delegate their lifecycle to the owning BR: "all FRs
-  settled" is the core of the BR's commit condition. An FR carries its own changelog
-  and proposes **S-deltas** (below), but it is never individually "committed."
+  settled" is the core of the BR's done gate. An FR has its own changelog and, where
+  the project keeps scenario tests, proposes **S-deltas** (below), but it is never
+  "done" on its own.
 
 ## CL — the changelog
 
@@ -178,22 +174,30 @@ Changelog law:
 
 - **Rows never move.** A change touching multiple layers produces one row in each
   affected changelog. **Causality sets citation direction**: requirements usually
-  drive a WO, while a WO finding may instead cause a BR/FR amendment.
+  drive a WO, while a WO finding may instead cause a BR/FR CL row.
 - **Rows are cited by full path**: `BR003-CL002`, `BR003-FR002-CL012`, or
   `BR003-WO004-CL003`. Local numbering + path = globally unique and prefix-greppable
   (`BR003-` = the whole initiative, `BR003-FR002-` = one feature's history), and the
   ID itself tells you where the row lives.
-- **Lifecycle follows the owner.** BR/FR changelogs seal at BR commit except for
-  sanctioned HEAD-gap amendments. A WO changelog is live with its WO; completed WOs
-  remain stable and may be amended only to correct their existing record.
+- **A cited row never changes meaning.** Once anything cites a row, change it only
+  through a new row that supersedes it and cites it. An uncited row may still be fixed
+  or clarified. IDs never change, so the risk is a meaning that drifts silently under a
+  stable ID.
+- **Lifecycle follows the owner.** A BR's and its FRs' changelogs take rows while the
+  BR is active; once it is done, only its fix-only WOs add rows. A WO's changelog is
+  live while the WO is active; a finished WO changes only to correct its own record.
 - Keep rows **cheap to write**. The moment recording a small decision feels like
   ceremony, decisions start leaking into silent edits — an audit trail is only as good
   as its lowest-friction path.
 
 ## S — scenario tests
 
+> **Optional: a software practice.** Scenario tests are a good practice a project may
+> take from software engineering. They are not part of the core BR/FR/WO model. A
+> project without them checks acceptance its own way.
+
 Executable acceptance scenarios — the **product-side** acceptance/regression layer
-(recommended, not mandatory; see § Feature docs). The **living suite is a state-axis
+(see § Feature docs). The **living suite is a state-axis
 projection** —
 **one file per scenario** (`scenario-tests/Snnn-<slug>.md`), 1:1-mirrored by a runtime
 spec (`Snnn-<slug>.spec.ts`) — while FRs only **propose S-deltas** ("add S060, modify
@@ -223,15 +227,16 @@ the scenario's floor.
 ## WO — Work Order
 
 The **unit of work** the initiative issues to the production line — the "cars" that run on
-the BR "highway" (see [`README.md`](README.md)). A WO maps to **0, 1, or many PRs** (a
-doc-only WO may open none; a large one may span several) — it is *not* defined as
-"PR-sized". A WO owns its implementation decisions and execution record; it never
-owns requirement truth or duplicates the current code.
+the BR "highway" (see [`README.md`](README.md)). A WO owns its implementation decisions
+and execution record; it never owns requirement truth or duplicates the current code.
 
-- **Every WO parents to a BR** — normally the active one, carrying its FRs into code. A WO
+- **WO and PR are loosely coupled.** A WO lands through one or more PRs, and each PR
+  carries one or more WOs. One WO per PR is typical. A PR mixes WOs of different
+  BRs only when they must land together.
+- **Every WO parents to a BR** — normally an active one, carrying its FRs into code. A WO
   never floats free.
-- **Maintenance parents to the active BR, else committed HEAD.** In a gap, add the
-  WO inside the latest committed bundle without moving or reactivating that BR.
+- **Maintenance parents to the BR whose scope it touches:** to an active BR as one more
+  WO, or to a finished BR as a fix-only WO. New scope is a new BR.
 - **A spec-conformant bugfix** changes no requirement truth, so it produces no BR/FR
   CL row. Its WO CL stays empty unless the declared implementation plan changes.
 - **WO CL vs execution log:** the CL records changes to objective, scope, plan,
@@ -243,10 +248,10 @@ owns requirement truth or duplicates the current code.
 The state axis. Formally: **read models of the event stream**, maintained by
 **continuous editorial folding**.
 
-- **Continuous**: projections track open event work in real time — there is no
-  "reflect everything at commit" batch. The commit gate only *verifies* the fold is
-  complete. A sentence citing an open owner's path is thereby a **flux marker**: grep
-  for citations of open BR/FR/WO work to find currently unstable claims
+- **Continuous**: projections track active event work in real time — there is no
+  "reflect everything at the end" batch. The done gate only *verifies* the fold is
+  complete. A sentence citing an active owner's path is a **flux marker**: grep
+  for citations of active BR/FR/WO work to find currently unstable claims
   (a "stable view" is computable by excluding them). The fold's atomic unit is the
   **truth-changing merge**: a change that alters truth lands its projection edit in the
   *same* motion, while a WO that changes no truth (a spec-conformant bugfix) folds nothing.
@@ -324,14 +329,13 @@ the set of citations, and git remains a backstop, not the mechanism. (What's for
 a changelog *of the document itself*; a list that **is** current truth — e.g. "currently
 deprecated endpoints" — is legitimate state, not history.)
 
-A citation of a *frozen* (committed) row runs in one of two modes — the model's core
-symmetry:
+A citation of a finished BR's row has one of two modes — the model's core symmetry:
 
 - **load-bearing** — the old decision still holds, and the new work cites it as the
   foundation it stands on.
 - **supersede** — the old decision no longer holds; a **new BR** adds a superseding
-  CL row that cites the old one (causality points new → old). This is exactly the
-  "no-abort / kill-behavior = new BR" rule: history is never rewritten, only superseded.
+  CL row that cites the old one (causality points new → old). This is the cited-row
+  rule across BRs: history is never rewritten, only superseded.
 
 ## Coverage contracts — why totality is load-bearing
 
@@ -348,7 +352,8 @@ The first two contracts sit on a **slope**, not a coin-flip. Across the species
 `BR → FR → permanent spec → S`, the completeness obligation rises from
 **essential / foundational / abstract** (a BR charter compresses to intent) to
 **total / complete / exhaustive** (the scenario doc must enumerate every promise). It is
-the same axis as the guardrails in [`README.md`](README.md) — FR = *what*, S = *how well*.
+the same distinction shown in [`README.md`](README.md) — FR = *what*, acceptance
+(S, in software) = *how well*.
 So the partition below isn't arbitrary; a project only chooses *where on the slope* to draw
 its abstract/total line. **Reference** docs sit *off* that slope entirely — they describe
 the outside world, not product promises, so the orbit gate's soundness chain never rests
@@ -381,7 +386,7 @@ Two honest limits:
 
 - **Product↔spec totality is not greppable.** A missing fact has no search term. It is
   guaranteed only *procedurally* — every change flows through the event axis, and the
-  commit gate checks the fold. This is why the invariants below carry real weight.
+  done gate checks the fold. This is why the invariants below carry real weight.
 - **How totality is partitioned across documents is a per-project choice.** One
   project may hold specs abstract and push exhaustive edge cases into the scenario
   doc; another may make one total spec doc. The mechanism Factory OS fixes is only:
@@ -397,40 +402,44 @@ Two honest limits:
    causality sets citation direction.
 3. Containment (ID paths, a tree) and causality (citations, a graph) are distinct
    dependency relations — never encode one in the other.
-4. Projection is continuous: permanent tracks open BR/FR/WO work in real time; commit
-   verifies the requirement fold, it doesn't perform it. Citations of open work are
+4. Projection is continuous: permanent tracks active BR/FR/WO work in real time; the done
+   gate verifies the requirement fold, it doesn't perform it. Citations of active work are
    flux markers.
-5. BR commit gate: all FRs settled **+** permanent reflected & cited **+** scenario
-   suite green *(where the project keeps one)* **+** the charter's success criteria checked.
-6. Amend: committed HEAD only · gap only · bundle stays in `committed/` · cited rows
-   change only through new superseding rows.
-7. Maintenance parents to the active BR, else committed HEAD. Requirement changes
-   use BR/FR CLs; implementation changes use WO CLs; a code-only conformance fix may
-   need no row.
-8. At most one active BR **per project** (BRs are sequential); the BR lineage per project
-   is single and linear. Subprojects have no lineage of their own.
+5. BR done gate: every FR settled or dropped with a row **+** permanent reflected & cited
+   **+** acceptance green (the scenario suite, where the project keeps one) **+** the
+   charter's success criteria checked, each unmet one a row for a new BR.
+6. A cited CL row never changes meaning; a change is a new row that supersedes it.
+   Once a BR is done, it takes no new scope; its bundle is a frozen record, and only its
+   fix-only WOs add to it.
+7. Maintenance parents to the BR whose scope it touches; new scope is a new BR.
+   Requirement changes use BR/FR CLs; implementation changes use WO CLs; a code-only
+   conformance fix may need no row.
+8. One main line per project. All PRs that carry a BR land on it. Several BRs may
+   be active at once. Subprojects have no BRs of their own.
 
 ## Folder semantics
 
-The event axis is **not** a single folder: the active BR is a numbered bundle at the
-docs root, while committed bundles stay in `committed/` even during a sanctioned
-HEAD-gap amendment:
+The event axis is **not** a single folder: each active BR is a numbered bundle at the
+docs root, and a finished BR's bundle moves to `docs/done/`:
 
 | Collection | Holds | Note |
 |---|---|---|
-| `docs/<nnn>-<slug>/` *(≤1 at a time)* | THE active BR bundle: `business-requirement.md` (charter + work tree + CL) · `feature-requirements/<nnn>-<title>.md` · `work-orders/<nnn>-<title>.md` (open at root, finished in `done/`) · `reviews/<YYMMDD-HHMM>-review-<change-slug>.md` (the reviewer's append-only judgment history; unlinked to `work-orders/` by design — [`execution.md`](execution.md#adversarial-blind-review)) | No `active/` wrapper. Gap state = no numbered folder at docs root = amend window open |
-| `docs/committed/` | The BR lineage: one sealed bundle per committed BR (`git mv` target at commit) | Committed HEAD may receive a gap amendment or maintenance WO in place; its state stays `committed` |
-| `docs/README.md` | The thin map: operational pointer, folder tour, ID/minting rules, BR lineage + BR-level tombstones | The operational Work tree is the active charter's, or committed HEAD's during gap maintenance |
+| `docs/<nnn>-<slug>/` *(several at a time)* | An active BR's bundle: `business-requirement.md` (charter + work tree + CL) · `feature-requirements/<nnn>-<title>.md` · `work-orders/<nnn>-<title>.md` (active at root, done in `done/`) · `reviews/<YYMMDD-HHMM>-review-<change-slug>.md` (the reviewer's append-only judgment history; unlinked to `work-orders/` by design — [blind review](review.md#adversarial-blind-review)) · `reports/` (the final reports, one file each: the human interface; next section) | No `active/` wrapper |
+| `docs/done/` | One bundle per finished BR (`git mv` target when its gate is checked) | Each a frozen record: only its fix-only WOs add to it |
+| `docs/README.md` | The thin map: operational pointer, folder tour, ID/minting rules, the BR list + BR-level tombstones | Each active BR's charter holds its own Work tree |
 | `docs/permanent/` | State axis: all projections | Each doc's header declares its coverage contract (abstracting / total / reference) and slice |
 | `docs/export/` | Human-facing derived views | Derived from permanent only; regenerate, never patch facts in an export |
 | `docs/fleeting/` | Session notes, drafts awaiting promotion | Promote or expire; WO logs absorb most session findings |
 | `docs/raw/` | Verbatim external inputs | Never edited; designer UI-spec snapshots land in `raw/design/`, external API specs in `raw/api-specs/` |
 | `docs/deprecated/` | Retired process **law** (not records — records live on as WOs) | Banner-marked, kept for citation resolution only |
+| `output/` *(project root, beside `docs/`)* | Git-ignored artifacts the work produces, including the cleanup report | Not part of the record; nothing in `docs/` links into it |
 
 - **Entrypoints**: every folder that needs explaining has a `README.md`, governed by
   the reading-spine law (next section; the former "root README carries the full
   entrypoint DAG" clause is superseded).
-- **Deletion**: `git rm` + a tombstone row in the relevant dashboard/registry. **No
+- **Deletion**: the owner runs `git rm` under the
+  [owner-only deletion rule](landing.md#post-merge-cleanup). The record adds a
+  tombstone row in the relevant dashboard/registry. **No
   `deleted/` folders** — git history is the archive. The tombstone is a **pointer, not the
   record**: the killing decision lands as a CL row in the owning changelog, and the
   tombstone cites it. Freed numbers stay **burned** — never recycled (full protocol:
@@ -440,6 +449,17 @@ HEAD-gap amendment:
   subproject-local `docs/` folders**; a projection specific to a subproject is namespaced
   *inside* the tree (e.g. `docs/permanent/frontend/`). Cohesion is at **project** scope,
   so a cold reader has exactly one tree to read.
+
+### Reports — where agents write for humans
+
+- **Writing and delivery** follow the shared [reporting guidance](reporting.md).
+  The plant records any local preferences in its own guidance.
+- **One place for finals.** A work order has one or more final reports. Track
+  each new final report as a single HTML file in the BR bundle's `reports/`,
+  indexed by `reports/README.md`. Keep existing reports in their current
+  formats and paths. Drafts stay in the ignored output folder.
+- **Decisions go in the record.** Record a decision made while reviewing a report
+  as a CL row.
 
 ## Entrypoints — READMEs & the reading spine
 
@@ -473,7 +493,7 @@ section order or shape:
 | README | must include |
 |---|---|
 | root `README.md` | overview (free length) · metadata (dates · team · owner · status · license pointer) · depth-1 folder map (one line + link per top-level folder; links point at **directory paths** — the platform renders the README) · the onward link → `docs/` |
-| `docs/README.md` | current operational pointer (active charter, or committed HEAD during gap maintenance) · depth-1 map of `docs/` · BR lineage + BR-level tombstones · compact ID/minting rules · onward link → `permanent/` |
+| `docs/README.md` | current operational pointer (the active BRs' charters) · depth-1 map of `docs/` · the BR list + BR-level tombstones · compact ID/minting rules · onward link → `permanent/` |
 | `docs/permanent/README.md` | the three views, coarse to complete — ① depth-1 index table ② reading order ③ README DAG (detailed below) |
 
 **Every other README is free-form** — it explains its folder however the folder
@@ -511,7 +531,7 @@ A synthetic walk-through — an unnamed web app adds a password-reset feature �
 - **BR.** Leadership decides account recovery is blocking adoption. `BR007` is minted:
   purpose (cut support load), definition (self-serve reset, email-verified), success
   criteria ("a locked-out user regains access unassisted; suite green at orbit-1").
-  State: `planning`.
+  State: `active` from its mint.
 - **FR.** `BR007-FR001` is authored as a **delta** against
   `permanent/features/authentication/`: it cites the exact sentences it will change
   (session invalidation on reset) and proposes its **S-deltas**: add `S041` (reset
@@ -528,10 +548,11 @@ A synthetic walk-through — an unnamed web app adds a password-reset feature �
 - **WO.** `BR007-WO004` carries the backend work in its own worktree
   (`wo/004-reset-token`): implementation-plan changes land in its CL; evidence and
   dead ends land in its execution log; requirement outcomes cite the owning BR/FR CL.
-- **Commit.** All FRs settled, fold verified by grep, suite green at orbit-1, success
-  criteria checked → `git mv` the bundle into `committed/`; its BR/FR rows seal into
+- **Done.** All FRs settled, fold verified by grep, suite green at orbit-1, success
+  criteria checked → `git mv` the bundle into `docs/done/`; its BR/FR rows stay as
   citation anchors. A future BR that kills email reset entirely will **cite** — never
   rewrite — these rows.
 
 See also: [`execution.md`](execution.md) for the operations on this model,
-[`orbit-engineering.md`](orbit-engineering.md) for the verification loop.
+[`orbit-engineering.md`](orbit-engineering.md) for one way to organize
+verification.

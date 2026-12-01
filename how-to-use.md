@@ -1,6 +1,6 @@
 # How to Use the Software Factory
 
-> Last updated: 2026-07-26
+> Last updated: 2026-12-01
 
 ## TL;DR
 
@@ -63,7 +63,8 @@ Three properties hold at all times:
 git submodule add https://github.com/ITHwang/software-factory.git software-factory
 git submodule update --init                      # the ONLY time this command is used
 git -C software-factory switch main
-git -C software-factory pull --rebase origin main
+git -C software-factory fetch --no-prune origin
+git -C software-factory rebase origin/main
 ```
 
 Then set `ignore = all` in the plant's `.gitmodules`, so the pointer lag never shows
@@ -79,9 +80,10 @@ up as noise in `git status` / `git diff` (and never gets committed by a reflexiv
 
 **Never run bare `git submodule update` after initialization.** It checks out the
 pinned (older) commit as a detached HEAD and silently rewinds your working docs.
-Recovery, if it happens anyway: `git -C software-factory switch main`. The same
-two-step (`--init`, then `switch main` + `pull --rebase`) is the bootstrap for every
-fresh clone of a plant.
+Recovery, if it happens anyway: `git -C software-factory switch main`. For every
+fresh clone, initialize the submodule, switch to its local `main`, then sync
+using the commands above. The [owner-only deletion rule](factory-os/landing.md#post-merge-cleanup)
+applies to any checkout update that removes local files.
 
 ## Daily work in a plant
 
@@ -93,7 +95,7 @@ fresh clone of a plant.
   work** after another plant's changes have merged:
 
 ```bash
-git -C software-factory fetch origin
+git -C software-factory fetch --no-prune origin
 git -C software-factory rebase origin/main
 ```
 
@@ -102,27 +104,42 @@ compounds into a large conflict.
 
 ## Publishing a change (the PR flow)
 
+The owner confirms the proposed result before the first commit for blind
+review. This also applies to changes prepared in the standalone clone.
+
 ```bash
 git -C software-factory push origin main:feature/<change-name>
 ```
 
 - **No local feature branches** — local `main`'s current state is pushed to a remote
   feature branch directly.
-- Open the PR `feature/<change-name> → main`. **Always squash-merge.**
+- Open the PR `feature/<change-name> → main`. Use the
+  [approved squash merge command](factory-os/landing.md#the-landing-protocol)
+  to merge and delete that PR's feature branch.
 - **One open software-factory PR at a time**, across all plants — and do not stack
   new standard edits on local `main` while your PR is open (squash merges destroy
   ancestry; stacking on top of an open PR makes the post-merge reset unsafe).
 
-After the squash merge:
+### Realign after the squash merge
+
+After the squash merge, fetch and check what would be discarded:
 
 ```bash
-git -C software-factory fetch origin
-git -C software-factory log origin/main..HEAD    # MUST list nothing unmerged
-git -C software-factory reset --hard origin/main
+git -C software-factory fetch --no-prune origin
+git -C software-factory status --short --untracked-files=all
+git -C software-factory diff origin/main HEAD
+git -C software-factory diff --cached HEAD
+git -C software-factory diff
 ```
 
-The `log` check is the safety gate: confirm nothing you still need exists only
-locally before the hard reset aligns local `main` with the squashed result.
+A squash merge creates a new commit, so the original commits may still appear
+in `origin/main..HEAD` after their changes have landed. Verify the content of
+the local commits and working tree against the published result. Review
+untracked files separately. Once every local change is represented upstream
+or explicitly accounted for, hand the verified checkout to the owner to run
+`git -C software-factory reset --hard origin/main` under the
+[owner-only deletion rule](factory-os/landing.md#post-merge-cleanup).
+If useful local work still exists only in the checkout, stop and preserve it first.
 
 ## Adopting a version (the pointer rule)
 
@@ -149,7 +166,7 @@ open PR the rule allows; the freeze below is the "do not stack while a PR is ope
 clause extended back to census time. No work order is minted — this repo runs no
 Factory OS `docs/` tree, so the sweep borrows only the execution tail, and the
 requirements layer the reviewer's
-[adversarial blind review (ABR)](factory-os/execution.md#adversarial-blind-review)
+[adversarial blind review (ABR)](factory-os/review.md#adversarial-blind-review)
 judges against is the [contribution law](#contribution-law) plus
 [`documentation-guidelines.md`](documentation-guidelines.md).
 
@@ -162,38 +179,49 @@ judges against is the [contribution law](#contribution-law) plus
                        and every staged/unstaged edit; standard edits FREEZE
                        everywhere until the epilogue completes
   Ⓗ converge           in the standard's own clone, on top of origin/main,
-                       collect ALL of it — cherry-pick each checkout's commits,
-                       apply its staged/unstaged edits as a diff — and resolve
+                       collect each checkout's committed and uncommitted
+                       changes in the working tree and resolve
                        conflicts semantically into one coherent text; no
                        commits are made in the plants
+  Ⓗ confirm result      owner confirms the converged text ─▶ commit for review
   Ⓗ ABR                (review loop — judged against the contribution law;
                        findings hand straight back to the implementer)
   Ⓗ accept approval
-     landing            hygiene re-check ─▶ atomic commits ─▶
-                        push main:feature/<sweep-name> ─▶ one squash-merge PR
-  Ⓗ merged
-     epilogue           per checkout: fetch ─▶ completeness check ─▶ reset --hard
-                        origin/main · per plant: pointer bump ("Update
+     landing            finalize atomic commits ─▶ hygiene re-check on the
+                        committed tree ─▶ local push proposal
+  Ⓗ push               push the reviewed tip to feature/<sweep-name> ─▶ open one PR
+  Ⓗ merge              squash that PR into main on the owner's word
+     epilogue           per checkout: fetch ─▶ completeness check ─▶ owner resets
+                        local main to origin/main · per plant: pointer bump ("Update
                         software-factory to <short-hash>") via a lightweight PR
 
   today: ALL boundary gates on · gates come off as the process proves itself
 ```
 
-- **The merge site is the standard's own standalone clone** — one that is no
-  plant's submodule, so no superproject sees churn while the sweep converges. If it
-  carries divergence of its own, it is just another census source.
+- **The hygiene re-check uses SF's shared script alongside the lander's read**
+  ([blind review](factory-os/review.md#adversarial-blind-review)): every added
+  or changed file of 1 MiB or more lands only with the owner's explicit confirmation,
+  and a file of 50 MiB or more never lands.
+- **The merge site is the standard's standalone clone.** A temporary worktree
+  based on `origin/main` can hold the proposed revision while the source
+  checkouts stay frozen. Include the standalone checkout's own divergence in
+  the census. On approval, push the reviewed tip from the merge site with
+  `git push origin HEAD:refs/heads/feature/<sweep-name>`.
 - **Semantic convergence, not textual union** — two checkouts may have evolved the
   same document independently; the converger merges intents into one coherent text
   and flags contested resolutions for the review to judge.
-- **The completeness check guards the only destructive command** — before any
-  `reset --hard origin/main`, diff the checkout (commits *and* working tree)
-  against the new `origin/main` and confirm every hunk is represented upstream or
-  deliberately dropped. Plants never push anything — realignment is the same
-  fetch + reset epilogue as the PR flow.
+- **The completeness check precedes realignment.** Verify the live checkouts
+  against the census, then compare their local changes with the published
+  squash result. Use the convergence decisions to account for hunks that
+  landed in different language or were deliberately dropped. Preserve and
+  investigate any drift from the census before handing off the reset to the owner.
+  During this phase, plant submodules only fetch and align with the published commit.
 - **Adoption closes the sweep** — a renewal that leaves pointers stale is
   half-done; each plant records the new head with the standard pointer commit,
   **always via a lightweight PR** — even where `main` accepts direct pushes. The
-  pointer move is screened and recorded like any other change.
+  pointer move is screened and recorded like any other change. Verify the
+  proposed gitlink is on Software Factory's `origin/main` and initializes from
+  a clean checkout. The freeze ends after the adoption PRs land.
 
 ## Contribution law
 
