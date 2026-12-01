@@ -36,5 +36,6 @@ any specific consuming project or its details (the full contribution law lives i
 | Run a blind review | [Adversarial blind review](factory-os/review.md) |
 | Prepare, merge, or clean up a PR | [Landing a change](factory-os/landing.md) |
 | Brief the owner or deliver a report | [Reporting to the owner](factory-os/reporting.md) |
+| Protect the default branch and configure squash commits | [GitHub branch protection](common/github-main-protection.md) |
 | Set up browser tooling for an agent | [Claude Code](common/browser-harness-for-claude-code.md) · [Codex CLI](common/browser-harness-for-codex-cli.md) |
 | Set up cloud access and deployment for agents | [AWS](common/aws-agent-automation.md) · [GCP](common/gcp-agent-automation.md) |

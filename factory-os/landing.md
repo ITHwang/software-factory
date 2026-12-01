@@ -32,7 +32,7 @@ reserved for the owner through the orchestrator.
    - **Squash merge:** every PR lands through a squash merge on the owner's word.
      Check that the repository allows squash merging and uses the PR title and
      description for the squash commit. If the settings differ, ask the owner
-     to fix them.
+     to fix them. See the [GitHub branch protection guide](../common/github-main-protection.md).
 1. **Sync** — rebase on the latest remote main; resolve conflicts *and*
    inconsistencies across code and documents: CL renumbering plus every citation path
    that references the moved rows, dashboard/work-tree rows, links.

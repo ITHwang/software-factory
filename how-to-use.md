@@ -120,6 +120,12 @@ git -C software-factory push origin main:feature/<change-name>
   new standard edits on local `main` while your PR is open (squash merges destroy
   ancestry; stacking on top of an open PR makes the post-merge reset unsafe).
 
+### Protect the default branch on GitHub
+
+Follow the shared [GitHub branch protection guide](common/github-main-protection.md)
+to protect the default branch and set the squash commit format in Software
+Factory and its consuming projects.
+
 ### Realign after the squash merge
 
 After the squash merge, fetch and check what would be discarded:
