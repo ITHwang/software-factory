@@ -1,6 +1,6 @@
-# Orbit Engineering — the verification loop
+# Orbit Engineering — verification across environments
 
-> Last updated: 2026-07-19
+> Last updated: 2026-11-30
 
 ## TL;DR
 
@@ -10,13 +10,12 @@ once, then re-verify it unchanged in progressively more realistic environments**
 addition is the **soundness condition** — a gate means anything only if the suite is a
 *total projection* of the requirements — plus the enforcement rules that keep it total.
 
-> **Recommended, not mandatory — the product side.** Orbit engineering and its scenario
-> suite are the acceptance/regression machinery for a repo that ships and operates a
-> **product**; a project without that need may run without them. (See
-> [`documentation.md`](documentation.md) § Feature docs.)
+> Each project documents its verification process, including the tests and
+> static analysis it uses. Orbit engineering is one way to organize verification
+> when a project needs to check the same behavior across environments.
 
 **Use this when:**
-- defining the done-gate of a WO, PR, or BR commit
+- defining the done-gate of a WO, PR, or BR
 - authoring or reviewing scenario specs (what may they assume? what must they expose?)
 - a suite got slow, flaky, or green-but-wrong — the failure taxonomy is here
 
@@ -29,7 +28,7 @@ addition is the **soundness condition** — a gate means anything only if the su
 | Phase | Section |
 |-------|---------|
 | 1. Model | [Mental model: atomic orbits](#mental-model-atomic-orbits) · [Quantum jump = promotion gate](#quantum-jump--promotion-gate) · [Trade-offs](#trade-offs) · [Autonomy & the gradient](#autonomy--the-orbit-gradient) |
-| 2. Orbits | [Orbit definitions](#orbit-definitions) · [Boundary & config axes](#the-boundary-criterion--config-axes) · [Write once, reuse upward](#the-scenario-is-written-once-and-reused-upward) |
+| 2. Orbits | [Orbit definitions](#orbit-definitions) · [The self-mock rule](#the-self-mock-rule) · [Boundary & config axes](#the-boundary-criterion--config-axes) · [Write once, reuse upward](#the-scenario-is-written-once-and-reused-upward) |
 | 3. Soundness | [The soundness condition](#the-soundness-condition) · [Bidirectional enforcement](#bidirectional-enforcement) |
 | 4. Discipline | [Determinism by design](#determinism-by-design) · [Gate specs vs deep specs](#gate-specs-vs-deep-specs) · [Environment hygiene](#environment-hygiene) |
 | 5. Context | [Position in the triangle](#position-in-the-triangle) |
@@ -40,14 +39,26 @@ Think of the loop as **electron orbits around a nucleus**. The nucleus = the cod
 The orbits = verification levels.
 
 **The essence is domain-agnostic.** An orbit is a **fidelity/reliability level**, and the
-*same test case* is re-run unchanged as fidelity rises through four canonical rungs —
-**mock → local → remote non-production → production**. Orbit 2 may contain zero or more
+*same test case* is re-run unchanged as fidelity rises. Projects that adopt
+orbit engineering define levels that fit how they deliver their product. The
+standard web-service example is **mock → local → remote non-production →
+production**. In that example, orbit 2 may contain zero or more
 ordered promotion stages (`2.1` dev · `2.2` QA · `2.3` staging are conventional examples);
 a low-blast-radius MVP may leave orbit 2 empty and jump directly from local to production.
-Everything below (MSW, browsers, Playwright, docker) is the **web/app instance** of that
-ladder; a **backend/batch** instance rides the identical rungs (fixture-mock →
-testcontainers → remote job → production job). The atomic-orbit picture is just the
-ladder's shape:
+**Why four, and why that is not a law.** The canonical four mirror a *web service's
+release path* — fake → local stack → staging → production. That is a description of one
+product's shape, not a truth derived from the model, so a product with a different shape
+has a different set. What every instance shares is the ordering and the write-once rule;
+the count and the names are the instance's own:
+
+| product shape | its orbits |
+|---|---|
+| **web / app** | 0 mock (MSW, browsers) → 1 local full stack → 2 remote non-production → 3 production |
+| **backend / batch** | 0 fixture-mock → 1 testcontainers → 2 remote job → 3 production job |
+| **distributable library / CLI** | the artifact locally → a foreign host whose machinery the maintainer does not control — often **two**, since nothing is deployed |
+
+Everything below (MSW, browsers, Playwright, docker) is the web/app instance. The
+atomic-orbit picture is just the shape they share:
 
 - **Inner orbit** = small / spins with little energy / fast and frequent / mostly fake
 - **Outer orbit** = large / requires lots of energy / slow and occasional / mostly real
@@ -137,8 +148,11 @@ Two things about orbits are **invariant**; everything else is a project paramete
   at orbit 3; a decimal stage never becomes scenario metadata. When orbit 2 is empty, the
   orbit-3 run still honestly exercises floor-2 scenarios.
 
-**Choosing a floor.** Floor = the minimum orbit where the scenario's promise is
-*honestly* verifiable: promise honest in the mock world → **0** · promise about real
+**Choosing a floor.** Floor = **the innermost orbit at which the scenario's promise is
+*honestly* verifiable** — where the machinery the promise is about first becomes real. The
+rule is relative to the project's orbits, never to a number: where a project's orbit 0
+already runs that machinery, the promise floors at **0** there and at 1 on the canonical
+four. On the canonical four it reads: promise honest in the mock world → **0** · promise about real
 machinery (token rotation, live generation, signed URLs) → **1** · promise that exists
 only in remote deployment physics (cold starts, managed identity, CDN behavior) → **2** ·
 promise about the production serving boundary itself (domain/configuration) → **3**.
@@ -147,9 +161,42 @@ knowledge lives in spec code (gating), while the declared floor stays coarse —
 exists for pre-boot selection and the debt list, never as a run-plan mirror.
 
 What is **not** fixed — set per project: the exact spin cadence (the Spin-frequency row in
-the table above is the typical web/app rhythm, not law) and *where* the human enters (which
-orbit stops being agent-autonomous). The methodology fixes only the gradient and the per-WO
-target; a project draws its own autonomy cut-line along it.
+the table above is the typical web/app rhythm, not law), *where* the human enters (which
+orbit stops being agent-autonomous), and **which orbits exist and what each one means**.
+The methodology fixes only the gradient and the per-WO target; a project draws its own
+autonomy cut-line along it.
+
+**Defining a project's orbits.** Use levels that match the product's actual
+delivery boundaries. Six rules apply to every orbit setup:
+
+1. **Orbits are totally ordered by rising fidelity.**
+2. **Each orbit is defined by what is *real* at it.** An orbit with nothing real that the
+   orbit inside it lacks is not an orbit — leave it empty.
+3. **Reality is cumulative — it never goes backwards.** Once machinery a promise depends
+   on is real at some orbit, **no outer orbit may fake, stub or remove it.** Rising
+   fidelity is not an aggregate score to be balanced: an orbit that makes payments real by
+   making the database fake is not outside the one below it, and the whole write-once
+   inference collapses if it is treated as such. A scenario honestly floored at N must stay
+   honestly verifiable at every orbit above N — that inference is the only reason `floor ≤
+   N` selection means anything.
+4. **The declared set accounts for every materially distinct delivery boundary the product
+   actually has.** A boundary a project chooses not to occupy is left **visibly empty** —
+   named, and carried as debt — never defined out of existence. Omitting production from
+   the declaration does not make a deployed service's production boundary stop existing;
+   it only stops the debt check from seeing it.
+5. **An orbit means the same thing on every machine that runs it**, or its number has
+   stopped carrying information.
+6. Write-once/re-run-outward and the quantum jump are unchanged.
+
+If a project uses orbits, its **verification process** says what is real at
+each level and when to run its checks. A project can use SF's standard levels
+and choose its own schedule.
+
+**Default orbit schedule:** Run the first level of checks when you save a
+change. If the project has a second level, run those checks on the pull
+request. A project can cite this schedule in its verification documentation.
+If it defines its own levels, describe them so readers know what a scenario's
+`floor:` means.
 
 At orbit 3, the cut-line is a function of both the product's maturity and the particular
 change's risk:
@@ -180,6 +227,13 @@ alone.
 
 ### Orbit 0 · Mock — the smallest orbit
 
+> **The name describes the canonical instance, not the law.** An orbit is defined by what
+> is *real* at it, and "mock" is only what is usually cheapest at the innermost orbit of a
+> web/app product. **Whether a given collaborator is mocked is a per-scenario,
+> per-component decision, orthogonal to orbit** — a project whose orbit 0 runs the real
+> component is making a legitimate choice, not a category error. What makes an orbit inner
+> is that it is cheap and fast, never that it is fake.
+
 In-process, zero external dependencies; where the agent spins on every save.
 **Backend and frontend spin separately.**
 
@@ -193,8 +247,32 @@ In-process, zero external dependencies; where the agent spins on every save.
   authored at orbit 0 as a **fixture-driven end-to-end run** — the pipeline or service
   exercised over injected fixtures with external deps mocked — then reused upward unchanged
   (orbit 1 swaps mocks for testcontainers; orbit 2 runs the remote non-production job
-  when configured; orbit 3 runs the production-safe form). Same ladder: MSW's slot is
+  when configured; orbit 3 runs the production-safe form). Same orbits: MSW's slot is
   taken by fixtures, the browser's by the process entrypoint.
+- **Distributable library / CLI instance (no deployment).** A product users *install* has
+  no production orbit to charge to, and both outer canonical orbits describe a deployment
+  that never happens. Its fidelity axis is usually **where the artifact runs and on whose
+  machinery** — in-process → the shipped artifact on the maintainer's machine → a foreign
+  host whose kernel and filesystem the maintainer does not control. Two or three orbits,
+  recorded per the rule above rather than folded onto canonical numbers they do not fit.
+
+### The self-mock rule
+
+Mocking a **dependency** is ordinary: the logic under test stays real, only the
+integration is faked, and a written contract keeps the fake honest.
+
+Mocking **part of your own system** is a different act, because the mock and the real
+component share no logic — so a green inner orbit transfers nothing outward. It is
+admissible only when **both** hold:
+
+1. **the seam has a written protocol contract**, not merely an interface in code; and
+2. **one conformance suite runs against both** the mock and the real component, so
+   divergence is caught by the suite rather than discovered at the orbit outside it.
+
+Absent either, drop the mock and pay the real component's cost. **Protocol thickness is
+the deciding evidence**: a thin seam makes both the mock and its conformance suite cheap;
+a fat one is the signal to abandon the mock rather than invest in it.
+
 
 ### Orbit 1 · Integration — the middle orbit
 
@@ -239,13 +317,13 @@ Three rules keep the orbit boundary sharp:
   instance) driving the suite against the local stack; orbit-2/3 = the same client driving
   it against a remote non-production/production host. **Backing storage (and other managed
   externals) is an
-  orthogonal runtime-config axis**, not an orbit property: a ladder like
+  orthogonal runtime-config axis**, not an orbit property: a split like
   local × filesystem → local × cloud-storage → deployed × cloud-storage keeps the first
-  two rungs inside orbit-1.
+  two orbits inside orbit-1.
 - **A config axis is real|real; a mock seam is not an axis.** Two real storage backends
   make an axis; a staged/mocked path is not a second real mode — it is the thing the
-  orbit boundary already classifies. Mock's only habitat is orbit-0; from orbit-1 the
-  external APIs are real too (a live external API at orbit-1 is slow and quota'd — that
+  orbit boundary already classifies. On the canonical instance, mock's only habitat is
+  orbit-0 and from orbit-1 the external APIs are real too (a live external API at orbit-1 is slow and quota'd — that
   is why orbit-1 is a human-paced gate, not a reason to re-mock the seam). A
   mock-world-only *observation aid* (e.g. injectable staged timing) is orbit-0 rigging
   inside the spec — the real path must no-op it — never a scenario variant.
@@ -258,7 +336,8 @@ Three rules keep the orbit boundary sharp:
 
 ## The scenario is written once and reused upward
 
-The heart of the model. One scenario, up to four spins, only fidelity changes:
+Run the same scenario at each applicable level. Only the environment's
+fidelity changes. Here's the four-level web-service example:
 
 | Orbit | Frontend | Backend | Execution form |
 |---|---|---|---|
@@ -273,7 +352,8 @@ The heart of the model. One scenario, up to four spins, only fidelity changes:
 If each level ran *its own* tests, they would be separate test suites — not orbits. The
 identity of the scenario across fidelities is what makes "green here predicts green
 there" a rational inference, and it imposes a **freeze discipline**: the suite must be
-final before orbit 1 starts; any change after that is a methodology finding recorded
+final before the first orbit outside the authoring one starts (orbit 1 on the canonical
+instance); any change after that is a methodology finding recorded
 as a dated amendment to this law (a reviewed commit — git history is the changelog),
 not a silent edit.
 
@@ -335,7 +415,7 @@ verification → orbit 1, CI non-production promotion(s) → orbit 2, and approv
 plus post-deploy verification → orbit 3. A low-blast-radius MVP may intentionally omit
 orbit 2, making its CI orbit set **{0, 3}** — there, floor-1 and floor-2 debt clears
 when the orbit-3 suite runs (in general, a floor's debt clears when the pipeline
-gains **that** orbit); never relabel a lower-fidelity run to hide an omitted rung.
+gains **that** orbit); never relabel a lower-fidelity run to hide an omitted orbit.
 
 **The false-green rule (why (1) and (3) both exist).** A gate's green means "nothing we
 promised is broken" *only* if the suite is a total projection (rule 1) **and** every
@@ -397,13 +477,14 @@ Findings that generalize, earned by application:
 
 ## Position in the triangle
 
-Orbit engineering is the third vertex of the Factory OS loop
+For a project that adopts it, orbit engineering provides the verification
+vertex of the Factory OS loop
 ([README](README.md#the-triangle)):
 
 - **Consumes** the scenario doc — a total projection maintained by the Documentation
   loop; that totality is precisely what the gate's soundness spends.
 - **Gates** the Execution loop — a WO spins its inner orbit continuously and must charge to
-  its **target orbit** to land, and the **BR commit condition includes "suite green"** at
+  its **target orbit** to land, and the **BR done gate includes "suite green"** at
   the BR's target orbit (where the project keeps a suite — see the banner up top); a
   quantum jump is thus the verification half of every promotion the project makes.
 - **Returns findings** — any spec that can't survive an orbit unchanged, any

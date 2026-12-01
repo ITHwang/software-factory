@@ -1,2 +1,5 @@
 # macOS
 .DS_Store
+
+# Local Software Factory reports and artifacts
+/output/
