@@ -20,7 +20,8 @@ approval requirements, and repository rules can enforce those limits.
 For example, SF reserves file deletion for the owner. The Claude Code deny
 rule `Bash(rm:*)` blocks direct `rm` commands through Claude Code's Bash tool.
 
-See [owner-only deletion and cleanup](factory-os/landing.md#post-merge-cleanup).
+See [owner-only deletion and cleanup](factory-os/landing.md#post-merge-cleanup)
+and [Claude Code project settings](.claude/README.md).
 
 ## Verification
 

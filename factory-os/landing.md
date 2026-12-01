@@ -27,7 +27,8 @@ reserved for the owner through the orchestrator.
 0. **Pre-flight** — before the WO's first commit (made just before the first review round), two checks:
    - **Attribution:** check that the tools in use won't add private session
      links to commit messages or PR text. If they would, stop and ask the
-     owner before changing the settings.
+     owner before changing the settings. See the
+     [Claude Code project settings](../.claude/README.md) for one implementation.
    - **Squash merge:** every PR lands through a squash merge on the owner's word.
      Check that the repository allows squash merging and uses the PR title and
      description for the squash commit. If the settings differ, ask the owner
