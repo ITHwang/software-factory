@@ -1,6 +1,6 @@
 # Shared scripts
 
-> Last updated: 2026-11-29
+> Last updated: 2026-12-03
 
 Software Factory tracks shared tools here. Projects run the version in their
 pinned SF submodule. Each tool documents its dependencies, inputs, and exit
@@ -32,6 +32,45 @@ without printing their values.
 | `0` | No blocking finding. Any `OWNER REVIEW` item still needs the owner's explicit confirmation. |
 | `1` | A blocking hygiene finding. |
 | `2` | An invalid invocation or a check that could not run. |
+
+## Merge script
+
+[`merge_wo.py`](merge_wo.py) does the
+[merge step](../factory-os/landing.md#the-landing-protocol) on the owner's
+"merge" word, so no step can be skipped or done out of order. It uses Git, the
+GitHub CLI and the Python 3 standard library. From the main checkout's root:
+
+```sh
+python3 software-factory/scripts/merge_wo.py <PR-number> <worktree-path> --dry-run
+python3 software-factory/scripts/merge_wo.py <PR-number> <worktree-path>
+```
+
+In order, stopping at the first problem:
+
+1. It checks that the PR is open, the main checkout is on the PR's base
+   branch, and the worktree holds the PR's branch at the PR's head commit with
+   nothing uncommitted or untracked.
+2. It moves the worktree root's single ignored `output/` directory, if present,
+   to the main checkout's `output/worktrees/<YYMMDD>-<branch>/`. If that destination
+   already exists, it stops before anything moves, so nothing is overwritten. Other ignored files (caches, for
+   example) go with the worktree.
+3. It removes the worktree with `git worktree remove`, never `--force`.
+4. It runs `gh pr merge <PR-number> --squash --delete-branch`, which deletes the
+   branch here and on GitHub. If the merge fails, it says so: the branch and its
+   commits are still there, and `git worktree add <path> <branch>` brings the
+   folder back.
+5. It fetches without pruning and fast-forwards the main checkout, unless the
+   update would remove local files: then it lists them and leaves the
+   fast-forward to the owner, as [post-merge cleanup](../factory-os/landing.md#post-merge-cleanup)
+   says. It reports what is left.
+
+`--dry-run` does step 1 and lists what step 2 would move; it changes nothing.
+
+| Exit code | Meaning |
+|---|---|
+| `0` | Merged, nothing left (or the dry run passed). |
+| `1` | Stopped by a check. A stop in step 1 or 2 leaves the worktree in place; after the merge, only the fast-forward is left to the owner. |
+| `2` | An invalid invocation or a command that failed; a failed merge says what is left and how to bring the folder back. |
 
 ## Maintaining Python tools
 

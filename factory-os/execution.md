@@ -1,6 +1,6 @@
 # Execution — running BRs, FRs, and Work Orders
 
-> Last updated: 2026-12-01
+> Last updated: 2026-12-03
 
 ## TL;DR
 
@@ -313,21 +313,24 @@ node. Five rules keep it sane:
   - The charter's work tree remains the highest-contention file; keep per-branch
     edits to it minimal and mechanical (one row per registration) so rebases stay
     trivial.
-- **Worktrees only when WOs run at once.**
-  - One active WO works in the main checkout; two or more get one worktree each.
+- **Every WO works in its own worktree.**
+  - Always, even when it is the only active WO: the main checkout carries no WO's
+    work. One way for every WO is simpler than a rule that changes with the count.
   - The agent assigned the WO creates and prepares its worktree. Its session
-    runs in the main checkout and its work happens in the worktree. The owner
-    removes the worktree and branch after merge.
+    runs in the main checkout and its work happens in the worktree. The worktree
+    and the branch are removed at the merge, on the owner's "merge" word
+    ([`landing.md`, step 7](landing.md#the-landing-protocol)).
   - **Nothing in the worktree links into the main checkout.** The main checkout's
     git-ignored state is read-only by default: the agent reads it by absolute path,
     or copies in only the inputs a tool needs. Writes stay in the worktree by default.
     Some cases may need to write to a shared area in the main checkout.
-  - **Before removing the worktree, moving its outputs back is required:** run
-    `git status --ignored` there and move every output worth keeping to the same path in
-    the main checkout without overwriting. Escalate collisions before cleanup
-    and record anything intentionally dropped in the push proposal report.
-    Once outputs are accounted for, the owner can run `git worktree remove`
-    without `--force`. The command deletes ignored files without a warning.
+  - **Before removing the worktree, saving its outputs is required:** its output
+    directory is the single ignored `output/` at the worktree root. Move it, if
+    present, to the main checkout's `output/worktrees/<YYMMDD>-<branch>/`;
+    if that destination already exists, stop and ask the owner. Other ignored files (caches, for example) go with the worktree. Then the
+    worktree is removed with `git worktree remove`, without `--force`, at the merge.
+    The command deletes ignored files without a warning. SF's
+    [merge script](../scripts/README.md#merge-script) does both, in this order.
   - The main checkout ignores the worktree folder.
 
 ## Owner approvals

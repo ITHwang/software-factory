@@ -1,6 +1,6 @@
 # Orchestrator — running a plant with a tree of agents
 
-> Last updated: 2026-12-01
+> Last updated: 2026-12-03
 
 ## TL;DR
 
@@ -142,8 +142,9 @@ needed before the owner confirms the result.
   committed. The **mint proposal report** is read at the mint gate; on the owner's yes it becomes the work order. The
   **push proposal report** is read at the push gate; it shows the commit messages and the PR's title and description as
   they will be pushed. Both proposal reports, mint and push, stay local: never committed, never published.
-- **Two or more WOs at once** get one worktree each; the assigned agent sets up and prepares its worktree for removal, and the owner removes it
-  ([`execution.md` § Worktree parallelism](execution.md#worktree-parallelism)).
+- **Every WO** gets its own worktree, even when it runs alone. The assigned agent sets it up; at the merge, the
+  [merge script](../scripts/README.md#merge-script) saves its root output directory into the main checkout's output folder and removes it
+  ([`execution.md` § Worktree parallelism](execution.md#worktree-parallelism); [`landing.md`, step 7](landing.md#the-landing-protocol)).
 
 ## Reports
 
