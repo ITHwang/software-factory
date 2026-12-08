@@ -1,6 +1,6 @@
 # Documentation — the Factory OS data model
 
-> Last updated: 2026-12-01
+> Last updated: 2026-12-08
 
 ## TL;DR
 
@@ -432,7 +432,7 @@ docs root, and a finished BR's bundle moves to `docs/done/`:
 | `docs/fleeting/` | Session notes, drafts awaiting promotion | Promote or expire; WO logs absorb most session findings |
 | `docs/raw/` | Verbatim external inputs | Never edited; designer UI-spec snapshots land in `raw/design/`, external API specs in `raw/api-specs/` |
 | `docs/deprecated/` | Retired process **law** (not records — records live on as WOs) | Banner-marked, kept for citation resolution only |
-| `output/` *(project root, beside `docs/`)* | Git-ignored artifacts the work produces, including the cleanup report | Not part of the record; nothing in `docs/` links into it |
+| `output/` *(repo root)* | The repo's one Git-ignored output folder: artifacts the work produces, including the cleanup report. A repo with several projects keeps a folder per project inside it (`output/<project>/`) | Not part of the record; nothing in `docs/` links into it. Anything worth keeping lives here; any other ignored file in a worktree goes with the worktree at the merge |
 
 - **Entrypoints**: every folder that needs explaining has a `README.md`, governed by
   the reading-spine law (next section; the former "root README carries the full
@@ -546,7 +546,7 @@ A synthetic walk-through — an unnamed web app adds a password-reset feature �
   runtime spec `S042-*.spec.ts` carries the ID in its title. The orphan-doc check now
   passes for the new leaf doc.
 - **WO.** `BR007-WO004` carries the backend work in its own worktree
-  (`wo/004-reset-token`): implementation-plan changes land in its CL; evidence and
+  (`br007-wo004-reset-token`): implementation-plan changes land in its CL; evidence and
   dead ends land in its execution log; requirement outcomes cite the owning BR/FR CL.
 - **Done.** All FRs settled, fold verified by grep, suite green at orbit-1, success
   criteria checked → `git mv` the bundle into `docs/done/`; its BR/FR rows stay as

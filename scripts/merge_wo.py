@@ -11,7 +11,8 @@ In order, and it stops at the first problem:
      the PR's branch at the PR's head commit, and has nothing uncommitted or
      untracked.
   2. Saves the outputs: move the worktree root's ignored `output/` directory,
-     if present, to output/worktrees/<YYMMDD>-<branch>/ in the main checkout.
+     if present, to output/worktrees/<branch>/ in the main checkout (a "/" in
+     an older branch name becomes "-").
      If that destination already exists, stop without overwriting it. Other
      ignored files (caches, for example) go with the worktree.
   3. Removes the worktree with `git worktree remove` (never --force).
@@ -32,7 +33,6 @@ says what is left and how to bring the worktree back).
 Uses Git, the GitHub CLI and the Python 3 standard library.
 """
 import argparse
-import datetime
 import json
 import os
 import subprocess
@@ -105,9 +105,8 @@ def main():
         stop("the worktree has uncommitted or untracked files")
 
     # Step 2: preserve the single output directory at the worktree root.
-    stamp = datetime.date.today().strftime("%y%m%d")
     source = wt / "output"
-    dest_root = main_root / "output" / "worktrees" / f"{stamp}-{branch.replace('/', '-')}"
+    dest_root = main_root / "output" / "worktrees" / branch.replace("/", "-")
     if not dest_root.is_relative_to(main_root) or not dest_root.resolve().is_relative_to(main_root):
         stop("the output destination must be inside the main checkout")
     if os.path.lexists(dest_root):

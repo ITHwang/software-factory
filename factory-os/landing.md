@@ -1,6 +1,6 @@
 # Landing a change
 
-> Last updated: 2026-12-03
+> Last updated: 2026-12-08
 
 ## TL;DR
 
@@ -85,7 +85,7 @@ reserved for the owner through the orchestrator.
    [merge script](../scripts/README.md#merge-script) runs them for you:
    1. **Save the outputs.** Move the WO worktree root's single ignored
       `output/` directory, if present, to the main checkout's
-      `output/worktrees/<YYMMDD>-<branch>/`. If that destination already exists,
+      `output/worktrees/<branch>/`. If that destination already exists,
       stop and ask the owner. Other ignored
       files (caches, for example) go with the worktree. (Step 2 deletes ignored
       files without a warning, so this step comes first.)

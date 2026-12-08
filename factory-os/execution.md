@@ -1,6 +1,6 @@
 # Execution — running BRs, FRs, and Work Orders
 
-> Last updated: 2026-12-03
+> Last updated: 2026-12-08
 
 ## TL;DR
 
@@ -273,6 +273,16 @@ live in the work tree:
 | WO | `BRnnn-WOnnn` | BR-local, starting at 001 | `work-orders/007-<slug>.md` = `BR001-WO007` | |
 | CL row | `…-CLnnn` | Local per owning document | `BR001-CL002` · `BR001-FR002-CL005` · `BR001-WO007-CL003` | |
 
+**Names** — a WO's worktree and branch share one name, `brnnn-wonnn-<slug>`, all
+lowercase; a repo with several projects puts the project name first,
+`<project>-brnnn-wonnn-<slug>`. `slug` is one to four English words, ASCII only, at
+most 20 characters. The worktree is `.worktree/<name>/`, the branch is `<name>` with
+no prefix, and the merge step saves the worktree's output to
+`output/worktrees/<name>/`. Example: `br007-wo004-reset-token` for `BR007-WO004`, or
+`app-br007-wo004-reset-token` in a repo where it belongs to the project `app`. The ID
+part makes the name unique in the repo and easy to search; the slug tells people
+which piece of work it is.
+
 **The dashboard is split along the folder semantics** — two read models:
 
 - **`docs/README.md` (thin map)** — current operational pointer, folder tour,
@@ -290,7 +300,7 @@ live in the work tree:
 ## Worktree parallelism
 
 WOs run in parallel **inside a BR and across BRs**, in **git worktrees**
-(`.worktree/<id-slug>/`, branch `wo/<nnn>-slug`), one worktree per independent DAG
+(`.worktree/<name>/` on branch `<name>`; [Names](#ids--the-dashboard)), one worktree per independent DAG
 node. Five rules keep it sane:
 
 - **Independence means DAG-independence plus disjoint write-sets.**
@@ -316,6 +326,8 @@ node. Five rules keep it sane:
 - **Every WO works in its own worktree.**
   - Always, even when it is the only active WO: the main checkout carries no WO's
     work. One way for every WO is simpler than a rule that changes with the count.
+  - One worktree = one branch = one PR. A WO usually lands in one PR; if it needs
+    another, it opens another worktree with a new slug. Two WOs never share a worktree.
   - The agent assigned the WO creates and prepares its worktree. Its session
     runs in the main checkout and its work happens in the worktree. The worktree
     and the branch are removed at the merge, on the owner's "merge" word
@@ -326,7 +338,7 @@ node. Five rules keep it sane:
     Some cases may need to write to a shared area in the main checkout.
   - **Before removing the worktree, saving its outputs is required:** its output
     directory is the single ignored `output/` at the worktree root. Move it, if
-    present, to the main checkout's `output/worktrees/<YYMMDD>-<branch>/`;
+    present, to the main checkout's `output/worktrees/<branch>/`;
     if that destination already exists, stop and ask the owner. Other ignored files (caches, for example) go with the worktree. Then the
     worktree is removed with `git worktree remove`, without `--force`, at the merge.
     The command deletes ignored files without a warning. SF's
@@ -419,7 +431,7 @@ implementer considers the work finished**). **Read landing from git, not the fol
 
 ```markdown
 # WOnnn: <task title>
-| owning BR | BRnnn (active; or done, for a fix-only WO) | status | active | branch | wo/nnn-slug |
+| owning BR | BRnnn (active; or done, for a fix-only WO) | status | active | branch | brnnn-wonnn-slug |
 
 ## Objective / Scope (in & out)
 ## Checklist                ← live; check items in place, keep as audit trail

@@ -1,6 +1,6 @@
 # Shared scripts
 
-> Last updated: 2026-12-03
+> Last updated: 2026-12-08
 
 Software Factory tracks shared tools here. Projects run the version in their
 pinned SF submodule. Each tool documents its dependencies, inputs, and exit
@@ -51,7 +51,7 @@ In order, stopping at the first problem:
    branch, and the worktree holds the PR's branch at the PR's head commit with
    nothing uncommitted or untracked.
 2. It moves the worktree root's single ignored `output/` directory, if present,
-   to the main checkout's `output/worktrees/<YYMMDD>-<branch>/`. If that destination
+   to the main checkout's `output/worktrees/<branch>/`. If that destination
    already exists, it stops before anything moves, so nothing is overwritten. Other ignored files (caches, for
    example) go with the worktree.
 3. It removes the worktree with `git worktree remove`, never `--force`.
