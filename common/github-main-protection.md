@@ -1,6 +1,6 @@
 # GitHub — protect the default branch and configure squash merges
 
-> Last updated: 2026-12-03
+> Last updated: 2026-12-08
 
 ## TL;DR
 
@@ -64,7 +64,7 @@ python3 software-factory/scripts/merge_wo.py <PR-number> <worktree-path>
 
 It does the [merge step](../factory-os/landing.md#the-landing-protocol) in
 order and stops at the first problem: it moves the worktree root's ignored `output/` directory, if present,
-to `output/worktrees/<YYMMDD>-<branch>/` (never overwriting),
+to `output/worktrees/<branch>/` (never overwriting),
 removes the worktree (never with `--force`),
 runs `gh pr merge <PR-number> --squash --delete-branch`, and reports what is
 left. Run it with `--dry-run` first to see what it would move.
