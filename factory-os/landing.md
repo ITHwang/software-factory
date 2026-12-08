@@ -1,6 +1,6 @@
 # Landing a change
 
-> Last updated: 2026-12-01
+> Last updated: 2026-12-03
 
 ## TL;DR
 
@@ -36,6 +36,9 @@ reserved for the owner through the orchestrator.
 1. **Sync** — rebase on the latest remote main; resolve conflicts *and*
    inconsistencies across code and documents: CL renumbering plus every citation path
    that references the moved rows, dashboard/work-tree rows, links.
+   No backup branch is made: during the rebase, `git rebase --abort` puts the branch
+   back as it was; after it, git keeps the old position (`ORIG_HEAD`, the reflog), so
+   a wrong resolution found later is undone or fixed forward.
 2. **Atomic commits** — finalize the commits: commit the review record; keep the commits that each hold one
    concern/domain (each review round's fixes count as one) and regroup only those that do not, every file the change
    carries included and the files equal to the approved version plus step 1's reconciliation; every commit message
@@ -76,13 +79,36 @@ reserved for the owner through the orchestrator.
 
    The squash commit on main carries this title and description, including the
    landing evidence line. The detailed push proposal stays in the local output folder.
-7. **Merge** — the owner's "merge" (or "push and merge" at the push gate)
-   authorizes the squash merge and deletion of that PR's feature branch.
-   Run `gh pr merge <PR-number> --squash --delete-branch` with exactly those
-   two options, then follow [post-merge cleanup](#post-merge-cleanup).
+7. **Merge** — on the owner's "merge" (or "push and merge" at the push gate).
+   The goal: the change is on main, and nothing of the WO is left behind. The
+   owner's word covers the three steps below, in this order. SF's
+   [merge script](../scripts/README.md#merge-script) runs them for you:
+   1. **Save the outputs.** Move the WO worktree root's single ignored
+      `output/` directory, if present, to the main checkout's
+      `output/worktrees/<YYMMDD>-<branch>/`. If that destination already exists,
+      stop and ask the owner. Other ignored
+      files (caches, for example) go with the worktree. (Step 2 deletes ignored
+      files without a warning, so this step comes first.)
+   2. **Remove the worktree.** `git worktree remove <path>`, without `--force`.
+      Only the folder goes; the branch and its commits stay. If git refuses
+      (something uncommitted is left), stop and report; do not force it.
+   3. **Merge.** From the main checkout, run
+      `gh pr merge <PR-number> --squash --delete-branch`, with exactly those two
+      options. GitHub squash-merges the PR, and the command then deletes the
+      branch on GitHub and here. This only works because step 2 came first: git
+      cannot delete a branch a worktree still uses, and when that local delete
+      fails, the command leaves the GitHub branch too.
 
-If the branch changes after step 3 (a rebase, a fix), steps 1–3 run again before the
-push.
+   Then follow [post-merge cleanup](#post-merge-cleanup).
+
+   **After step 2, can the branch still be pushed?** Yes. The branch lives in the
+   repository, not in the worktree folder: `git push origin <branch>` still works
+   from the main checkout, and `git worktree add <path> <branch>` brings the folder
+   back if more work is needed. Normally nothing is pushed then: the push came
+   before the merge, at the push gate.
+
+If the branch changes after landing step 3 (a rebase, a fix), landing steps 1–3 run
+again before the push.
 
 **Reading squash history.** Use `git log --oneline` to find a landed PR and
 `git show <squash-sha>` to read its public summary. On GitHub, the PR's branch
@@ -110,22 +136,27 @@ git-only by design** — the WO's record was closed during implementation
 
 1. **Fetch without pruning** (`git fetch --no-prune`) and fast-forward local
    main. If the update removes local files, hand the fast-forward to the owner.
-2. **List** the stale remote-tracking refs, any merged branches that remain
-   (local or remote), and worktrees ready for owner cleanup.
-3. **Verify & report** — repository state, any remaining active worktrees or
-   branches, and any expected follow-up merge conflicts.
+2. **List** the stale remote-tracking refs and anything the merge step left
+   (a worktree, a local or remote branch). Normally nothing.
+3. **Verify & report** — repository state, in words: that the WO's worktree and
+   branches are gone, or exactly what is left and why, and any expected follow-up
+   merge conflicts.
 
 **Owner-only deletion.** In Software Factory and every project, the owner
 performs all file and directory deletions, including tracked removals through
-Git and worktree cleanup. The only way an agent may delete a branch is through
-the approved merge command, which deletes that PR's feature branch on the
-remote and locally if present. The owner handles all standalone branch and ref
-deletion, including any branch left over after the merge command.
+Git and worktree cleanup. One exception: when the owner says "merge" for a WO,
+the [merge step](#the-landing-protocol) may delete two things of that WO, and
+nothing else: its worktree, after its root output directory are saved, and its branch,
+through the approved merge command. The owner deletes every other branch and
+ref, including anything the merge step leaves behind.
 Agents verify the exact targets and expected effect, then hand the operation
 to the owner. Wait for the deletion before continuing any step that depends
 on it. Moves that preserve the files and leave existing destinations intact
 can proceed as part of the work.
 
 Keep the cleanup report at `output/cleanup.md`, or at `cleanup.md` in the
-project's configured Git-ignored output folder. List what can be removed,
-where it is, and why. The owner uses the report to perform cleanup.
+project's configured Git-ignored output folder, for what the merge step leaves
+behind and for files outside the output directory. List what can be removed,
+where it is, and why. The owner uses the report to perform cleanup. Files in
+the saved output directories are not listed: later work uses them, and the owner clears
+them when the disk needs it.
