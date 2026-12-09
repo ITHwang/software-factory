@@ -81,7 +81,8 @@ up as noise in `git status` / `git diff` (and never gets committed by a reflexiv
 Then copy SF's Claude Code settings into the plant's own `.claude/settings.json`,
 beside the plant's other settings. A Claude Code session reads only the project
 root's `.claude/`, never a submodule's, so SF's own file does not reach the
-plant's sessions. Copy every rule, with the plant's path to the merge script:
+plant's sessions. Copy every rule of SF's [`.claude/settings.json`](.claude/settings.json),
+with the plant's path to the merge script; today the set is:
 
 ```json
 {
@@ -181,6 +182,9 @@ The pointer commit means exactly one thing: **"this project's official dependenc
 version moved."** It always points at an `origin/main` commit, never at unpublished
 local work. Until a plant adopts, its pointer stays where it was — fresh clones and
 CI see the older, published standard, while the working tree tracks the newer one.
+If the adopted version changes SF's `.claude/settings.json`, the same PR updates the
+plant's copy ([Embedding the standard](#embedding-the-standard-one-time-per-plant)), in
+its own commit beside the pointer commit.
 
 ## Renewing the standard (the sweep)
 
@@ -244,7 +248,8 @@ judges against is the [contribution law](#contribution-law) plus
   investigate any drift from the census before handing off the reset to the owner.
   During this phase, plant submodules only fetch and align with the published commit.
 - **Adoption closes the sweep** — a renewal that leaves pointers stale is
-  half-done; each plant records the new head with the standard pointer commit,
+  half-done; each plant records the new head with the standard pointer commit
+  (and updates its copy of SF's Claude Code settings if they changed),
   **always via a lightweight PR** — even where `main` accepts direct pushes. The
   pointer move is screened and recorded like any other change. Verify the
   proposed gitlink is on Software Factory's `origin/main` and initializes from

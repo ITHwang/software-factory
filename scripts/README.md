@@ -50,8 +50,12 @@ python3 -I software-factory/scripts/merge_wo.py <PR-number> <worktree-path> --dr
 python3 -I software-factory/scripts/merge_wo.py <PR-number> <worktree-path>
 ```
 
-SF's [Claude Code settings](../.claude/README.md) allow this `-I` form, so an
-agent can run it on the owner's word; each plant copies the rule with its own path.
+SF's [`.claude/settings.json`](../.claude/settings.json) allows the merge script in
+this `-I` form: `Bash(python3 -I scripts/merge_wo.py:*)` for SF's own checkout,
+where the path is `scripts/merge_wo.py`. Each plant copies the rule with its own
+path, `Bash(python3 -I software-factory/scripts/merge_wo.py:*)`
+([Embedding the standard](../how-to-use.md#embedding-the-standard-one-time-per-plant));
+[`.claude/README.md`](../.claude/README.md) says why.
 
 In order, stopping at the first problem:
 
