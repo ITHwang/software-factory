@@ -18,18 +18,18 @@ In order, and it stops at the first problem:
   3. Removes the worktree with `git worktree remove` (never --force).
   4. Squash-merges with `gh pr merge <PR> --squash --delete-branch`, which then
      deletes the branch here and on the remote.
-  5. Fetches without pruning and fast-forwards the main checkout's branch,
-     unless the update would remove local files (then it stops and leaves the
-     fast-forward to the owner), and reports in words what is left (normally
-     nothing).
+  5. Checks that the main checkout is clean, fetches without pruning and
+     fast-forwards it without overwriting ignored files. Tracked removals in
+     the approved history are normal; local changes or sync failure stop the
+     sync without forcing it. Reports what is left (normally nothing).
 
 --dry-run does step 1 and lists what step 2 would move, and where; it changes
 nothing.
 
 Exit codes: 0 merged (or the dry run passed); 1 stopped by a check (a stop in
-step 1 or 2 leaves the worktree in place; after the merge, only the fast-forward is
-left to the owner); 2 an invalid invocation or a command failed (a failed merge
-says what is left and how to bring the worktree back).
+step 1 or 2 leaves the worktree in place; after the merge, local sync may
+remain); 2 an invalid invocation or a command failed (a failed merge says
+what is left and how to bring the worktree back).
 Uses Git, the GitHub CLI and the Python 3 standard library.
 """
 import argparse
@@ -63,6 +63,27 @@ def worktrees():
         elif line.startswith("branch refs/heads/") and cur is not None:
             out[cur] = line[len("branch refs/heads/"):]
     return out
+
+
+def sync_main(base):
+    """Sync a clean checkout to the fetched remote tip; never force it."""
+    if run(["git", "status", "--porcelain", "--untracked-files=all"]).strip():
+        stop("PR merged; main checkout has local changes; sync left to the owner")
+    run(["git", "fetch", "--no-prune", "origin"])
+    target = f"origin/{base}"
+    # --ff-only can report success if HEAD is already ahead of the target.
+    # Require an ancestor relation before attempting sync, and exact equality after.
+    if subprocess.run(["git", "merge-base", "--is-ancestor", "HEAD", target]).returncode != 0:
+        stop("PR merged; local main is not an ancestor of the remote tip; sync left to the owner")
+    result = subprocess.run(
+        ["git", "merge", "--ff-only", "--no-overwrite-ignore", target],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr)
+        stop("PR merged; fast-forward failed; sync left to the owner")
+    if run(["git", "rev-parse", "HEAD"]).strip() != run(["git", "rev-parse", target]).strip():
+        stop("PR merged; local and remote tips differ; sync left to the owner")
 
 
 def main():
@@ -141,14 +162,7 @@ def main():
         sys.exit(2)
 
     # Step 5: sync the main checkout and report what is left.
-    run(["git", "fetch", "--no-prune", "origin"])
-    removed = run(["git", "diff", "--name-only", "--diff-filter=D", "HEAD", f"origin/{base}"]).split()
-    if removed:
-        print(f"Merged. The fast-forward to origin/{base} would remove {len(removed)} local files:")
-        for f in removed:
-            print(f"  {f}")
-        stop("the fast-forward is left to the owner")
-    run(["git", "merge", "--ff-only", f"origin/{base}"])
+    sync_main(base)
     state = json.loads(run(["gh", "pr", "view", a.pr, "--json", "state,mergeCommit"]))
     local = run(["git", "branch", "--list", branch]).strip()
     remote = run(["git", "ls-remote", "--heads", "origin", branch]).strip()
