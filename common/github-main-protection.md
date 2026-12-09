@@ -1,6 +1,6 @@
 # GitHub — protect the default branch and configure squash merges
 
-> Last updated: 2026-12-08
+> Last updated: 2026-12-09
 
 ## TL;DR
 
@@ -59,7 +59,7 @@ merged on the owner's "merge" word with SF's
 [merge script](../scripts/README.md#merge-script), from the main checkout:
 
 ```sh
-python3 software-factory/scripts/merge_wo.py <PR-number> <worktree-path>
+python3 -I software-factory/scripts/merge_wo.py <PR-number> <worktree-path>
 ```
 
 It does the [merge step](../factory-os/landing.md#the-landing-protocol) in

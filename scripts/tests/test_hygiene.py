@@ -52,7 +52,7 @@ class HygieneTest(unittest.TestCase):
     def check(self, expected_status):
         result = subprocess.run(
             [
-                sys.executable, str(SCRIPT), "--repo", str(self.repo),
+                sys.executable, "-I", str(SCRIPT), "--repo", str(self.repo),
                 "--base", self.base, "--pr-title", str(self.title),
                 "--pr-body", str(self.body),
             ],

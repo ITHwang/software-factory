@@ -78,6 +78,26 @@ up as noise in `git status` / `git diff` (and never gets committed by a reflexiv
     ignore = all
 ```
 
+Then copy SF's Claude Code settings into the plant's own `.claude/settings.json`,
+beside the plant's other settings. A Claude Code session reads only the project
+root's `.claude/`, never a submodule's, so SF's own file does not reach the
+plant's sessions. Copy every rule, with the plant's path to the merge script:
+
+```json
+{
+  "attribution": {
+    "sessionUrl": false
+  },
+  "permissions": {
+    "allow": ["Bash(python3 -I software-factory/scripts/merge_wo.py:*)"],
+    "deny": ["Bash(rm:*)", "Bash(git worktree remove:*)", "Bash(git -C * worktree remove:*)"]
+  }
+}
+```
+
+[`.claude/README.md`](.claude/README.md) says why each one is set. When an adopted
+version changes these settings, update the plant's copy in the same PR as the pointer.
+
 **Never run bare `git submodule update` after initialization.** It checks out the
 pinned (older) commit as a detached HEAD and silently rewinds your working docs.
 Recovery, if it happens anyway: `git -C software-factory switch main`. For every
