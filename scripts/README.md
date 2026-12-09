@@ -1,6 +1,6 @@
 # Shared scripts
 
-> Last updated: 2026-12-08
+> Last updated: 2026-12-09
 
 Software Factory tracks shared tools here. Projects run the version in their
 pinned SF submodule. Each tool documents its dependencies, inputs, and exit
@@ -59,17 +59,19 @@ In order, stopping at the first problem:
    branch here and on GitHub. If the merge fails, it says so: the branch and its
    commits are still there, and `git worktree add <path> <branch>` brings the
    folder back.
-5. It fetches without pruning and fast-forwards the main checkout, unless the
-   update would remove local files: then it lists them and leaves the
-   fast-forward to the owner, as [post-merge cleanup](../factory-os/landing.md#post-merge-cleanup)
-   says. It reports what is left.
+5. It confirms the PR is merged, checks that main is clean, explicitly fetches
+   the base branch without pruning, and checks it contains the merge commit.
+   It fast-forwards to the fetched tip with `--ff-only --no-overwrite-ignore`
+   and verifies local HEAD equals that tip. Approved tracked removals are normal. If local changes or a
+   failed sync prevent this, it stops and reports what remains, as
+   [post-merge cleanup](../factory-os/landing.md#post-merge-cleanup) requires.
 
 `--dry-run` does step 1 and lists what step 2 would move; it changes nothing.
 
 | Exit code | Meaning |
 |---|---|
 | `0` | Merged, nothing left (or the dry run passed). |
-| `1` | Stopped by a check. A stop in step 1 or 2 leaves the worktree in place; after the merge, only the fast-forward is left to the owner. |
+| `1` | Stopped by a check. A stop in step 1 or 2 leaves the worktree in place; after the merge, local sync may remain. |
 | `2` | An invalid invocation or a command that failed; a failed merge says what is left and how to bring the folder back. |
 
 ## Maintaining Python tools
@@ -87,7 +89,8 @@ python3 -B -m unittest discover -s scripts/tests -v
 
 The hygiene tests build independent fixture repositories in
 `output/hygiene-tests/`. The fixtures contain synthetic data and remain
-available for inspection and owner cleanup.
+available for inspection and owner cleanup. The merge sync tests use synthetic
+local Git repositories in `output/merge-sync-tests/`.
 
 ## Shell scripts
 

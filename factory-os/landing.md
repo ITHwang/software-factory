@@ -1,6 +1,6 @@
 # Landing a change
 
-> Last updated: 2026-12-08
+> Last updated: 2026-12-09
 
 ## TL;DR
 
@@ -134,8 +134,13 @@ After the owner-approved squash merge, finish cleanup. **This list is
 git-only by design** — the WO's record was closed during implementation
 ([§ WO mechanics](execution.md#wo-mechanics)), so nothing here touches documents:
 
-1. **Fetch without pruning** (`git fetch --no-prune`) and fast-forward local
-   main. If the update removes local files, hand the fast-forward to the owner.
+1. **Sync local main**: confirm the PR is merged, check that the working tree
+   and index are clean, fetch the base branch explicitly without pruning, and
+   check that the fetched tip contains the merge commit. Fast-forward to that
+   commit SHA with `git merge --ff-only --no-overwrite-ignore <fetched-tip>`. Tracked removals
+   in the approved history do not block sync. Verify that local HEAD equals
+   the fetched remote tip. If the checkout is dirty, the tips cannot be
+   fast-forwarded, or sync fails, stop and report to the owner; never force it.
 2. **List** the stale remote-tracking refs and anything the merge step left
    (a worktree, a local or remote branch). Normally nothing.
 3. **Verify & report** — repository state, in words: that the WO's worktree and
@@ -144,10 +149,12 @@ git-only by design** — the WO's record was closed during implementation
 
 **Owner-only deletion.** In Software Factory and every project, the owner
 performs all file and directory deletions, including tracked removals through
-Git and worktree cleanup. One exception: when the owner says "merge" for a WO,
-the [merge step](#the-landing-protocol) may delete two things of that WO, and
-nothing else: its worktree, after its root output directory are saved, and its branch,
-through the approved merge command. The owner deletes every other branch and
+Git and worktree cleanup. When the owner says "merge" for a WO,
+the [merge step](#the-landing-protocol) may delete only two things of that WO:
+its worktree, after its root output directory is saved, and its branch,
+through the approved merge command. The clean fast-forward in step 1 may
+also apply tracked removals already approved in the merged history; it is not
+a new deletion decision. The owner deletes every other branch and
 ref, including anything the merge step leaves behind.
 Agents verify the exact targets and expected effect, then hand the operation
 to the owner. Wait for the deletion before continuing any step that depends
