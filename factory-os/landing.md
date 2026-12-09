@@ -81,8 +81,10 @@ reserved for the owner through the orchestrator.
    landing evidence line. The detailed push proposal stays in the local output folder.
 7. **Merge** — on the owner's "merge" (or "push and merge" at the push gate).
    The goal: the change is on main, and nothing of the WO is left behind. The
-   owner's word covers the three steps below, in this order. SF's
-   [merge script](../scripts/README.md#merge-script) runs them for you:
+   owner's word covers the three steps below, in this order. An agent does them
+   by running SF's [merge script](../scripts/README.md#merge-script), which the
+   [Claude Code settings](../.claude/README.md) allow while they deny a worktree
+   removed by hand:
    1. **Save the outputs.** Move the WO worktree root's single ignored
       `output/` directory, if present, to the main checkout's
       `output/worktrees/<branch>/`. If that destination already exists,

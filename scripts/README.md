@@ -6,13 +6,18 @@ Software Factory tracks shared tools here. Projects run the version in their
 pinned SF submodule. Each tool documents its dependencies, inputs, and exit
 codes so it can run from a fresh checkout, locally or in CI.
 
+Run each Python tool with `python3 -I`, Python's isolated mode: the script's
+folder and the current folder are not on the import path, `PYTHON*`
+environment variables are ignored and user site packages are left out, so a
+stray file cannot shadow a module the tool imports.
+
 ## Hygiene checker
 
 [`hygiene.py`](hygiene.py) uses Git and the Python 3 standard library. From
 a consuming project's root, run:
 
 ```sh
-python3 software-factory/scripts/hygiene.py --base origin/main \
+python3 -I software-factory/scripts/hygiene.py --base origin/main \
   --pr-title output/pr-title.txt --pr-body output/pr-body.md
 ```
 
@@ -41,9 +46,16 @@ without printing their values.
 GitHub CLI and the Python 3 standard library. From the main checkout's root:
 
 ```sh
-python3 software-factory/scripts/merge_wo.py <PR-number> <worktree-path> --dry-run
-python3 software-factory/scripts/merge_wo.py <PR-number> <worktree-path>
+python3 -I software-factory/scripts/merge_wo.py <PR-number> <worktree-path> --dry-run
+python3 -I software-factory/scripts/merge_wo.py <PR-number> <worktree-path>
 ```
+
+SF's [`.claude/settings.json`](../.claude/settings.json) allows the merge script in
+this `-I` form: `Bash(python3 -I scripts/merge_wo.py:*)` for SF's own checkout,
+where the path is `scripts/merge_wo.py`. Each plant copies the rule with its own
+path, `Bash(python3 -I software-factory/scripts/merge_wo.py:*)`
+([Embedding the standard](../how-to-use.md#embedding-the-standard-one-time-per-plant));
+[`.claude/README.md`](../.claude/README.md) says why.
 
 In order, stopping at the first problem:
 
@@ -84,7 +96,7 @@ go unnoticed. Run the same test locally and in CI.
 From the SF root:
 
 ```sh
-python3 -B -m unittest discover -s scripts/tests -v
+python3 -I -B -m unittest discover -s scripts/tests -v
 ```
 
 The hygiene tests build independent fixture repositories in

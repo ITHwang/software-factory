@@ -3,7 +3,7 @@
 
 Run from the main checkout's root, on the owner's "merge" word:
 
-    python3 software-factory/scripts/merge_wo.py <PR-number> <worktree-path> [--dry-run]
+    python3 -I software-factory/scripts/merge_wo.py <PR-number> <worktree-path> [--dry-run]
 
 In order, and it stops at the first problem:
   1. Checks: the PR is open; the main checkout is on the PR's base branch; the

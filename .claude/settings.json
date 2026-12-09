@@ -3,6 +3,7 @@
     "sessionUrl": false
   },
   "permissions": {
+    "allow": ["Bash(python3 -I scripts/merge_wo.py:*)"],
     "deny": ["Bash(rm:*)", "Bash(git worktree remove:*)", "Bash(git -C * worktree remove:*)"]
   }
 }
