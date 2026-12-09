@@ -1,6 +1,6 @@
 # How to Use the Software Factory
 
-> Last updated: 2026-12-01
+> Last updated: 2026-12-09
 
 ## TL;DR
 
@@ -83,7 +83,8 @@ pinned (older) commit as a detached HEAD and silently rewinds your working docs.
 Recovery, if it happens anyway: `git -C software-factory switch main`. For every
 fresh clone, initialize the submodule, switch to its local `main`, then sync
 using the commands above. The [owner-only deletion rule](factory-os/landing.md#post-merge-cleanup)
-applies to any checkout update that removes local files.
+applies to checkout updates that remove local files, except the clean
+fast-forward of approved tracked removals defined in that rule.
 
 ## Daily work in a plant
 
