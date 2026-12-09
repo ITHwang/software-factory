@@ -134,9 +134,10 @@ After the owner-approved squash merge, finish cleanup. **This list is
 git-only by design** — the WO's record was closed during implementation
 ([§ WO mechanics](execution.md#wo-mechanics)), so nothing here touches documents:
 
-1. **Sync local main**: check that the working tree and index are clean, fetch
-   without pruning (`git fetch --no-prune`), and fast-forward with
-   `git merge --ff-only --no-overwrite-ignore origin/<base>`. Tracked removals
+1. **Sync local main**: confirm the PR is merged, check that the working tree
+   and index are clean, fetch the base branch explicitly without pruning, and
+   check that the fetched tip contains the merge commit. Fast-forward to that
+   commit SHA with `git merge --ff-only --no-overwrite-ignore <fetched-tip>`. Tracked removals
    in the approved history do not block sync. Verify that local HEAD equals
    the fetched remote tip. If the checkout is dirty, the tips cannot be
    fast-forwarded, or sync fails, stop and report to the owner; never force it.

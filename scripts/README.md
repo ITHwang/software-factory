@@ -59,9 +59,10 @@ In order, stopping at the first problem:
    branch here and on GitHub. If the merge fails, it says so: the branch and its
    commits are still there, and `git worktree add <path> <branch>` brings the
    folder back.
-5. It checks that main is clean, fetches without pruning and fast-forwards with
-   `--ff-only --no-overwrite-ignore`, verifying local HEAD equals the fetched
-   remote tip. Approved tracked removals are normal. If local changes or a
+5. It confirms the PR is merged, checks that main is clean, explicitly fetches
+   the base branch without pruning, and checks it contains the merge commit.
+   It fast-forwards to the fetched tip with `--ff-only --no-overwrite-ignore`
+   and verifies local HEAD equals that tip. Approved tracked removals are normal. If local changes or a
    failed sync prevent this, it stops and reports what remains, as
    [post-merge cleanup](../factory-os/landing.md#post-merge-cleanup) requires.
 

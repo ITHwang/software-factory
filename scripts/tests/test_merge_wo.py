@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location(
     "merge_wo", Path(__file__).resolve().parents[1] / "merge_wo.py"
@@ -59,8 +60,9 @@ class FastForwardSyncTests(unittest.TestCase):
         git(self.publisher, "push", "origin", "main")
 
     def sync(self):
+        merge_commit = git(self.publisher, "rev-parse", "HEAD")
         with in_repo(self.local):
-            merge_wo.sync_main("main")
+            merge_wo.sync_main("main", merge_commit)
 
     def assert_stopped(self):
         with self.assertRaises(SystemExit) as error:
@@ -73,6 +75,21 @@ class FastForwardSyncTests(unittest.TestCase):
         self.assertFalse((self.local / "old.txt").exists())
         self.assertEqual(git(self.local, "rev-parse", "HEAD"),
                          git(self.local, "rev-parse", "origin/main"))
+
+    def test_narrow_fetch_refspec_still_fetches_base(self):
+        git(self.local, "config", "remote.origin.fetch",
+            "+refs/heads/other:refs/remotes/origin/other")
+        self.publish_removal()
+        self.sync()
+        self.assertFalse((self.local / "old.txt").exists())
+        self.assertEqual(git(self.local, "rev-parse", "HEAD"),
+                         git(self.publisher, "rev-parse", "HEAD"))
+
+    def test_unconfirmed_merge_stops(self):
+        with patch.object(merge_wo, "run", return_value='{"state":"OPEN","mergeCommit":null}'):
+            with self.assertRaises(SystemExit) as error:
+                merge_wo.confirmed_merge("1")
+        self.assertEqual(error.exception.code, 1)
 
     def test_dirty_checkout_stops(self):
         self.publish_removal()

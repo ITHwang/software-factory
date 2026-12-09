@@ -18,7 +18,8 @@ In order, and it stops at the first problem:
   3. Removes the worktree with `git worktree remove` (never --force).
   4. Squash-merges with `gh pr merge <PR> --squash --delete-branch`, which then
      deletes the branch here and on the remote.
-  5. Checks that the main checkout is clean, fetches without pruning and
+  5. Confirms the PR is merged, checks that the main checkout is clean,
+     fetches the base branch without pruning and
      fast-forwards it without overwriting ignored files. Tracked removals in
      the approved history are normal; local changes or sync failure stop the
      sync without forcing it. Reports what is left (normally nothing).
@@ -65,12 +66,22 @@ def worktrees():
     return out
 
 
-def sync_main(base):
+def confirmed_merge(pr):
+    state = json.loads(run(["gh", "pr", "view", pr, "--json", "state,mergeCommit"]))
+    if state["state"] != "MERGED" or not (state.get("mergeCommit") or {}).get("oid"):
+        stop(f"PR #{pr}: {state['state']}; merge not confirmed; local sync not attempted")
+    return state
+
+
+def sync_main(base, merge_commit):
     """Sync a clean checkout to the fetched remote tip; never force it."""
     if run(["git", "status", "--porcelain", "--untracked-files=all"]).strip():
         stop("PR merged; main checkout has local changes; sync left to the owner")
-    run(["git", "fetch", "--no-prune", "origin"])
-    target = f"origin/{base}"
+    remote_ref = f"refs/remotes/origin/{base}"
+    run(["git", "fetch", "--no-prune", "origin", f"refs/heads/{base}:{remote_ref}"])
+    target = run(["git", "rev-parse", remote_ref]).strip()
+    if subprocess.run(["git", "merge-base", "--is-ancestor", merge_commit, target]).returncode != 0:
+        stop("PR merged; fetched base does not contain the merge commit; sync left to the owner")
     # --ff-only can report success if HEAD is already ahead of the target.
     # Require an ancestor relation before attempting sync, and exact equality after.
     if subprocess.run(["git", "merge-base", "--is-ancestor", "HEAD", target]).returncode != 0:
@@ -82,7 +93,7 @@ def sync_main(base):
     if result.returncode != 0:
         sys.stderr.write(result.stderr)
         stop("PR merged; fast-forward failed; sync left to the owner")
-    if run(["git", "rev-parse", "HEAD"]).strip() != run(["git", "rev-parse", target]).strip():
+    if run(["git", "rev-parse", "HEAD"]).strip() != target:
         stop("PR merged; local and remote tips differ; sync left to the owner")
 
 
@@ -162,8 +173,8 @@ def main():
         sys.exit(2)
 
     # Step 5: sync the main checkout and report what is left.
-    sync_main(base)
-    state = json.loads(run(["gh", "pr", "view", a.pr, "--json", "state,mergeCommit"]))
+    state = confirmed_merge(a.pr)
+    sync_main(base, state["mergeCommit"]["oid"])
     local = run(["git", "branch", "--list", branch]).strip()
     remote = run(["git", "ls-remote", "--heads", "origin", branch]).strip()
     print(f"PR #{a.pr}: {state['state']}, squash {(state.get('mergeCommit') or {}).get('oid', '')[:8]}")
